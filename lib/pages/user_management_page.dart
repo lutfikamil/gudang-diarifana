@@ -1,5 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../auth/login_page.dart';
 import '../services/auth_service.dart';
@@ -53,22 +53,23 @@ class _UserManagementPageState extends State<UserManagementPage> {
   ) async {
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Tolak pendaftaran?'),
-        content: Text(
-          'Pendaftaran ${user.data()['email'] ?? user.id} akan ditolak dan tidak dapat mengakses aplikasi.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Batal'),
+      builder:
+          (context) => AlertDialog(
+            title: const Text('Tolak pendaftaran?'),
+            content: Text(
+              'Pendaftaran ${user.data()['email'] ?? user.id} akan ditolak dan tidak dapat mengakses aplikasi.',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context, false),
+                child: const Text('Batal'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(context, true),
+                child: const Text('Tolak'),
+              ),
+            ],
           ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Tolak'),
-          ),
-        ],
-      ),
     );
     if (confirmed != true) return;
     try {
@@ -273,11 +274,12 @@ class _UserManagementPageState extends State<UserManagementPage> {
                       isPending
                           ? Icons.hourglass_top
                           : isRejected
-                              ? Icons.block
-                              : Icons.account_circle_outlined,
-                      color: isPending
-                          ? Colors.orange
-                          : isRejected
+                          ? Icons.block
+                          : Icons.account_circle_outlined,
+                      color:
+                          isPending
+                              ? Colors.orange
+                              : isRejected
                               ? Colors.red
                               : null,
                     ),
@@ -288,7 +290,13 @@ class _UserManagementPageState extends State<UserManagementPage> {
                     ),
                     subtitle: Text(
                       '${data['email'] ?? ''} • ${data['role'] ?? 'user'}'
-                      ' • ${isPending ? 'menunggu persetujuan' : isRejected ? 'ditolak' : data['active'] == false ? 'nonaktif' : 'disetujui'}',
+                      ' • ${isPending
+                          ? 'menunggu persetujuan'
+                          : isRejected
+                          ? 'ditolak'
+                          : data['active'] == false
+                          ? 'nonaktif'
+                          : 'disetujui'}',
                     ),
                     trailing: PopupMenuButton<String>(
                       onSelected: (action) {
@@ -297,31 +305,32 @@ class _UserManagementPageState extends State<UserManagementPage> {
                         if (action == 'edit') _editUser(user);
                         if (action == 'delete') _deleteUser(user);
                       },
-                      itemBuilder: (context) => [
-                        if (isPending || isRejected) ...[
-                          const PopupMenuItem(
-                            value: 'approve',
-                            child: Text('Setujui pendaftaran'),
-                          ),
-                          const PopupMenuItem(
-                            value: 'reject',
-                            child: Text('Tolak pendaftaran'),
-                          ),
-                        ] else ...[
-                          const PopupMenuItem(
-                            value: 'edit',
-                            child: Text('Edit pengguna'),
-                          ),
-                          PopupMenuItem(
-                            value: 'delete',
-                            child: Text(
-                              data['active'] == false
-                                  ? 'Aktifkan'
-                                  : 'Hapus profil',
-                            ),
-                          ),
-                        ],
-                      ],
+                      itemBuilder:
+                          (context) => [
+                            if (isPending || isRejected) ...[
+                              const PopupMenuItem(
+                                value: 'approve',
+                                child: Text('Setujui pendaftaran'),
+                              ),
+                              const PopupMenuItem(
+                                value: 'reject',
+                                child: Text('Tolak pendaftaran'),
+                              ),
+                            ] else ...[
+                              const PopupMenuItem(
+                                value: 'edit',
+                                child: Text('Edit pengguna'),
+                              ),
+                              PopupMenuItem(
+                                value: 'delete',
+                                child: Text(
+                                  data['active'] == false
+                                      ? 'Aktifkan'
+                                      : 'Hapus profil',
+                                ),
+                              ),
+                            ],
+                          ],
                     ),
                   );
                 }).toList(),

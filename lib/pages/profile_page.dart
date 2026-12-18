@@ -1,6 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../services/auth_service.dart';
 
@@ -35,10 +35,11 @@ class _ProfilePageState extends State<ProfilePage> {
     final user = _user;
     if (user == null) return;
     try {
-      final doc = await FirebaseFirestore.instance
-          .collection('users')
-          .doc(user.uid)
-          .get();
+      final doc =
+          await FirebaseFirestore.instance
+              .collection('users')
+              .doc(user.uid)
+              .get();
       _nameController.text =
           (doc.data()?['name'] as String?) ?? user.displayName ?? '';
     } catch (error) {
@@ -64,10 +65,9 @@ class _ProfilePageState extends State<ProfilePage> {
     }
     setState(() => _savingName = true);
     try {
-      await FirebaseFirestore.instance.collection('users').doc(user.uid).update({
-        'name': name,
-        'updatedAt': FieldValue.serverTimestamp(),
-      });
+      await FirebaseFirestore.instance.collection('users').doc(user.uid).update(
+        {'name': name, 'updatedAt': FieldValue.serverTimestamp()},
+      );
       await user.updateDisplayName(name);
       await user.reload();
       if (!mounted) return;
@@ -85,7 +85,9 @@ class _ProfilePageState extends State<ProfilePage> {
     final currentPassword = _currentPasswordController.text;
     final newPassword = _newPasswordController.text;
     if (user == null || email == null) {
-      _message('Akun tidak memiliki email yang dapat digunakan untuk verifikasi');
+      _message(
+        'Akun tidak memiliki email yang dapat digunakan untuk verifikasi',
+      );
       return;
     }
     if (currentPassword.isEmpty) {
@@ -120,8 +122,8 @@ class _ProfilePageState extends State<ProfilePage> {
       _message('Password berhasil diubah');
     } on FirebaseAuthException catch (error) {
       final message = switch (error.code) {
-        'wrong-password' || 'invalid-credential' =>
-          'Password saat ini tidak benar',
+        'wrong-password' ||
+        'invalid-credential' => 'Password saat ini tidak benar',
         'weak-password' => 'Password baru terlalu lemah',
         'requires-recent-login' =>
           'Silakan login ulang, lalu coba ubah password kembali',
@@ -149,115 +151,131 @@ class _ProfilePageState extends State<ProfilePage> {
     final user = _user;
     return Scaffold(
       appBar: AppBar(title: const Text('Profil')),
-      body: _loadingProfile
-          ? const Center(child: CircularProgressIndicator())
-          : ListView(
-              padding: const EdgeInsets.all(16),
-              children: [
-                const Center(
-                  child: CircleAvatar(
-                    radius: 38,
-                    child: Icon(Icons.person, size: 42),
-                  ),
-                ),
-                const SizedBox(height: 20),
-                TextField(
-                  controller: _nameController,
-                  textCapitalization: TextCapitalization.words,
-                  decoration: const InputDecoration(
-                    labelText: 'Nama pengguna',
-                    prefixIcon: Icon(Icons.person_outline),
-                    border: OutlineInputBorder(),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                TextFormField(
-                  initialValue: user?.email ?? '-',
-                  readOnly: true,
-                  decoration: const InputDecoration(
-                    labelText: 'Email',
-                    prefixIcon: Icon(Icons.email_outlined),
-                    border: OutlineInputBorder(),
-                    helperText: 'Email akun ditampilkan sebagai informasi',
-                  ),
-                ),
-                const SizedBox(height: 12),
-                FilledButton.icon(
-                  onPressed: _savingName ? null : _saveName,
-                  icon: _savingName
-                      ? const SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Icon(Icons.save_outlined),
-                  label: const Text('Simpan profil'),
-                ),
-                const SizedBox(height: 28),
-                Text('Ubah Password',
-                    style: Theme.of(context).textTheme.titleMedium),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: _currentPasswordController,
-                  obscureText: _obscureCurrent,
-                  decoration: InputDecoration(
-                    labelText: 'Password saat ini',
-                    border: const OutlineInputBorder(),
-                    suffixIcon: IconButton(
-                      onPressed: () =>
-                          setState(() => _obscureCurrent = !_obscureCurrent),
-                      icon: Icon(_obscureCurrent
-                          ? Icons.visibility_outlined
-                          : Icons.visibility_off_outlined),
+      body:
+          _loadingProfile
+              ? const Center(child: CircularProgressIndicator())
+              : ListView(
+                padding: const EdgeInsets.all(16),
+                children: [
+                  const Center(
+                    child: CircleAvatar(
+                      radius: 38,
+                      child: Icon(Icons.person, size: 42),
                     ),
                   ),
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: _newPasswordController,
-                  obscureText: _obscureNew,
-                  decoration: InputDecoration(
-                    labelText: 'Password baru',
-                    helperText: 'Minimal 6 karakter',
-                    border: const OutlineInputBorder(),
-                    suffixIcon: IconButton(
-                      onPressed: () =>
-                          setState(() => _obscureNew = !_obscureNew),
-                      icon: Icon(_obscureNew
-                          ? Icons.visibility_outlined
-                          : Icons.visibility_off_outlined),
+                  const SizedBox(height: 20),
+                  TextField(
+                    controller: _nameController,
+                    textCapitalization: TextCapitalization.words,
+                    decoration: const InputDecoration(
+                      labelText: 'Nama pengguna',
+                      prefixIcon: Icon(Icons.person_outline),
+                      border: OutlineInputBorder(),
                     ),
                   ),
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: _confirmPasswordController,
-                  obscureText: _obscureConfirm,
-                  decoration: InputDecoration(
-                    labelText: 'Ulangi password baru',
-                    border: const OutlineInputBorder(),
-                    suffixIcon: IconButton(
-                      onPressed: () => setState(
-                          () => _obscureConfirm = !_obscureConfirm),
-                      icon: Icon(_obscureConfirm
-                          ? Icons.visibility_outlined
-                          : Icons.visibility_off_outlined),
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    initialValue: user?.email ?? '-',
+                    readOnly: true,
+                    decoration: const InputDecoration(
+                      labelText: 'Email',
+                      prefixIcon: Icon(Icons.email_outlined),
+                      border: OutlineInputBorder(),
+                      helperText: 'Email akun ditampilkan sebagai informasi',
                     ),
                   ),
-                ),
-                const SizedBox(height: 12),
-                FilledButton.icon(
-                  onPressed: _changingPassword ? null : _changePassword,
-                  icon: _changingPassword
-                      ? const SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2))
-                      : const Icon(Icons.lock_reset),
-                  label: const Text('Ubah password'),
-                ),
-              ],
-            ),
+                  const SizedBox(height: 12),
+                  FilledButton.icon(
+                    onPressed: _savingName ? null : _saveName,
+                    icon:
+                        _savingName
+                            ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                            : const Icon(Icons.save_outlined),
+                    label: const Text('Simpan profil'),
+                  ),
+                  const SizedBox(height: 28),
+                  Text(
+                    'Ubah Password',
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: _currentPasswordController,
+                    obscureText: _obscureCurrent,
+                    decoration: InputDecoration(
+                      labelText: 'Password saat ini',
+                      border: const OutlineInputBorder(),
+                      suffixIcon: IconButton(
+                        onPressed:
+                            () => setState(
+                              () => _obscureCurrent = !_obscureCurrent,
+                            ),
+                        icon: Icon(
+                          _obscureCurrent
+                              ? Icons.visibility_outlined
+                              : Icons.visibility_off_outlined,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: _newPasswordController,
+                    obscureText: _obscureNew,
+                    decoration: InputDecoration(
+                      labelText: 'Password baru',
+                      helperText: 'Minimal 6 karakter',
+                      border: const OutlineInputBorder(),
+                      suffixIcon: IconButton(
+                        onPressed:
+                            () => setState(() => _obscureNew = !_obscureNew),
+                        icon: Icon(
+                          _obscureNew
+                              ? Icons.visibility_outlined
+                              : Icons.visibility_off_outlined,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: _confirmPasswordController,
+                    obscureText: _obscureConfirm,
+                    decoration: InputDecoration(
+                      labelText: 'Ulangi password baru',
+                      border: const OutlineInputBorder(),
+                      suffixIcon: IconButton(
+                        onPressed:
+                            () => setState(
+                              () => _obscureConfirm = !_obscureConfirm,
+                            ),
+                        icon: Icon(
+                          _obscureConfirm
+                              ? Icons.visibility_outlined
+                              : Icons.visibility_off_outlined,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  FilledButton.icon(
+                    onPressed: _changingPassword ? null : _changePassword,
+                    icon:
+                        _changingPassword
+                            ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                            : const Icon(Icons.lock_reset),
+                    label: const Text('Ubah password'),
+                  ),
+                ],
+              ),
     );
   }
 }

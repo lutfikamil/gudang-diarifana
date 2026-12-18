@@ -28,6 +28,7 @@ dependencies:
   printing: ^5.11.0
   shared_preferences: ^2.5.3
   crypto: ^3.0.7
+  material_ui: ^1.14.0
 
 dev_dependencies:
   flutter_test:

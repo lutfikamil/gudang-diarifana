@@ -1,5 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 
 import '../services/auth_service.dart';
@@ -138,8 +138,7 @@ class _DashboardPageState extends State<DashboardPage> {
                 penyerahanSnapshot.error,
               );
             }
-            if (penyerahanSnapshot.connectionState ==
-                    ConnectionState.waiting &&
+            if (penyerahanSnapshot.connectionState == ConnectionState.waiting &&
                 !penyerahanSnapshot.hasData) {
               return const Center(child: CircularProgressIndicator());
             }
@@ -250,9 +249,10 @@ class _DashboardPageState extends State<DashboardPage> {
     required Color color,
   }) {
     return SizedBox(
-      width: MediaQuery.sizeOf(context).width < 340
-          ? MediaQuery.sizeOf(context).width - 48
-          : 280,
+      width:
+          MediaQuery.sizeOf(context).width < 340
+              ? MediaQuery.sizeOf(context).width - 48
+              : 280,
       child: Card(
         child: Padding(
           padding: const EdgeInsets.all(16),

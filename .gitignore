@@ -25,3 +25,4 @@ ios/Runner/GoogleService-Info.plist
 .vscode/
 .idea/
 *.iml
+.history
