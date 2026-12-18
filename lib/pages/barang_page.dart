@@ -16,7 +16,9 @@ class BarangPage extends StatefulWidget {
 
 class _BarangPageState extends State<BarangPage> {
   bool get _canManageStock =>
-      AuthService.role == 'admin' || AuthService.role == 'staff';
+      AuthService.role == 'owner' ||
+      AuthService.role == 'admin' ||
+      AuthService.role == 'staff';
 
   Future<void> _editBarang({
     required String barangId,
@@ -432,6 +434,12 @@ class _BarangPageState extends State<BarangPage> {
 
   @override
   Widget build(BuildContext context) {
+    if (AuthService.isKonveksi()) {
+      return const Scaffold(
+        body: Center(child: Text('Anda tidak punya akses')),
+      );
+    }
+
     return Scaffold(
       appBar: AppBar(
         title: const Text("Stok Barang"),

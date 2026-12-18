@@ -4,6 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 
+import '../services/auth_service.dart';
 import '../services/firestore_service.dart';
 import '../utils/dokumen_konveksi_pdf.dart';
 
@@ -31,7 +32,7 @@ class _BarangMasukPageState extends State<BarangMasukPage> {
       length: 2,
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('Terima Barang'),
+          title: const Text('Terima Barang Dari Konveksi'),
           bottom: const TabBar(
             tabs: [
               Tab(text: 'Masih di Konveksi'),
@@ -48,7 +49,9 @@ class _BarangMasukPageState extends State<BarangMasukPage> {
 
   Widget _buildPenyerahanTab() {
     return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-      stream: FirestoreService.getPenyerahanKonveksi(),
+      stream: FirestoreService.getPenyerahanKonveksi(
+        ownOnly: AuthService.isKonveksi(),
+      ),
       builder: (context, snapshot) {
         if (snapshot.hasError) {
           return Center(
@@ -70,6 +73,13 @@ class _BarangMasukPageState extends State<BarangMasukPage> {
                   data['status'] != 'diterima' &&
                   data['diterimaAt'] is! Timestamp;
             }).toList();
+        docs.sort((a, b) {
+          final waktuA = a.data()['waktu'];
+          final waktuB = b.data()['waktu'];
+          final dateA = waktuA is Timestamp ? waktuA.toDate() : DateTime(0);
+          final dateB = waktuB is Timestamp ? waktuB.toDate() : DateTime(0);
+          return dateB.compareTo(dateA);
+        });
         if (docs.isEmpty) {
           return const Center(
             child: Text(
@@ -124,7 +134,7 @@ class _BarangMasukPageState extends State<BarangMasukPage> {
                               'Nama Barang',
                               'Jumlah',
                               'Sisa',
-                              'Satuan',
+                              'Warna Barang',
                               'Tanggal Ambil',
                               'Keterangan',
                               'Aksi',
@@ -152,8 +162,7 @@ class _BarangMasukPageState extends State<BarangMasukPage> {
                             (totalDiserahkan - totalDiterima)
                                 .clamp(0, totalDiserahkan)
                                 .toString();
-                        final satuanBarang =
-                            (data['satuan'] ?? 'pcs').toString();
+                        final warnaBarang = (data['warna'] ?? '').toString();
                         final ukuran = (data['ukuran'] ?? '-').toString();
                         final sudahDiterima =
                             data['status'] == 'selesai' ||
@@ -190,7 +199,9 @@ class _BarangMasukPageState extends State<BarangMasukPage> {
                             _buildDataCell(jumlah, textAlign: TextAlign.center),
                             _buildDataCell(sisa, textAlign: TextAlign.center),
                             _buildDataCell(
-                              satuanBarang,
+                              warnaBarang.isEmpty
+                                  ? 'Diisi saat terima'
+                                  : warnaBarang,
                               textAlign: TextAlign.center,
                             ),
                             _buildDataCell(
@@ -227,7 +238,7 @@ class _BarangMasukPageState extends State<BarangMasukPage> {
                                           ukuran: ukuran,
                                           konveksi: konveksi,
                                           jumlah: jumlah,
-                                          satuanBarang: satuanBarang,
+                                          warnaBarang: warnaBarang,
                                           jumlahDiterima: jumlahDiterima,
                                         ),
                                 icon: Icon(
@@ -257,7 +268,9 @@ class _BarangMasukPageState extends State<BarangMasukPage> {
 
   Widget _buildBarangDiterimaTab() {
     return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-      stream: FirestoreService.getPenyerahanKonveksi(),
+      stream: FirestoreService.getPenyerahanKonveksi(
+        ownOnly: AuthService.isKonveksi(),
+      ),
       builder: (context, snapshot) {
         if (snapshot.hasError) {
           return Center(
@@ -279,6 +292,13 @@ class _BarangMasukPageState extends State<BarangMasukPage> {
                   data['status'] == 'diterima' ||
                   data['diterimaAt'] is Timestamp;
             }).toList();
+        docs.sort((a, b) {
+          final waktuA = a.data()['lastDiterimaAt'] ?? a.data()['waktu'];
+          final waktuB = b.data()['lastDiterimaAt'] ?? b.data()['waktu'];
+          final dateA = waktuA is Timestamp ? waktuA.toDate() : DateTime(0);
+          final dateB = waktuB is Timestamp ? waktuB.toDate() : DateTime(0);
+          return dateB.compareTo(dateA);
+        });
 
         if (docs.isEmpty) {
           return const Center(
@@ -333,7 +353,7 @@ class _BarangMasukPageState extends State<BarangMasukPage> {
                               'Tanggal Ambil / Terima',
                               'Diserahkan',
                               'Diterima',
-                              'Satuan',
+                              'Warna Barang',
                               'Keterangan Penyerahan',
                               'Keterangan Penerimaan',
                             ].map(_buildHeaderCell).toList(),
@@ -352,7 +372,7 @@ class _BarangMasukPageState extends State<BarangMasukPage> {
                         final jumlah = (data['jumlah'] ?? 0).toString();
                         final jumlahDiterima =
                             (data['jumlahDiterima'] ?? 0).toString();
-                        final satuan = (data['satuan'] ?? 'pcs').toString();
+                        final warna = (data['warna'] ?? '').toString();
                         final waktu =
                             data['lastDiterimaAt'] ??
                             data['diterimaAt'] ??
@@ -392,7 +412,10 @@ class _BarangMasukPageState extends State<BarangMasukPage> {
                               jumlahDiterima,
                               textAlign: TextAlign.center,
                             ),
-                            _buildDataCell(satuan, textAlign: TextAlign.center),
+                            _buildDataCell(
+                              warna.isEmpty ? 'Belum diisi' : warna,
+                              textAlign: TextAlign.center,
+                            ),
                             _buildDataCell(
                               keteranganPenyerahan.isEmpty
                                   ? '-'
@@ -451,7 +474,7 @@ class _BarangMasukPageState extends State<BarangMasukPage> {
     required String ukuran,
     required String konveksi,
     required String jumlah,
-    required String satuanBarang,
+    required String warnaBarang,
     required String jumlahDiterima,
   }) async {
     final totalDiserahkan = int.tryParse(jumlah) ?? 0;
@@ -463,7 +486,7 @@ class _BarangMasukPageState extends State<BarangMasukPage> {
     final jumlahController = TextEditingController(
       text: sisaBelumDiterima.toString(),
     );
-    final warnaController = TextEditingController();
+    final warnaController = TextEditingController(text: warnaBarang);
     final keteranganController = TextEditingController();
     var tandaiSelesai = false;
 
@@ -486,15 +509,15 @@ class _BarangMasukPageState extends State<BarangMasukPage> {
                           'Konveksi: $konveksi\n'
                           'Nama barang: $namaBarang\n'
                           'Ukuran: $ukuran\n'
-                          'Jumlah diserahkan: $jumlah $satuanBarang\n'
-                          'Sudah diterima: $jumlahDiterima $satuanBarang',
+                          'Jumlah diserahkan: $jumlah pcs\n'
+                          'Sudah diterima: $jumlahDiterima pcs',
                         ),
                         const SizedBox(height: 16),
                         TextField(
                           controller: jumlahController,
                           keyboardType: TextInputType.number,
                           decoration: InputDecoration(
-                            labelText: 'Jumlah yang diterima ($satuanBarang)',
+                            labelText: 'Jumlah yang diterima (pcs)',
                             helperText:
                                 'Boleh berbeda dari jumlah yang diserahkan.',
                           ),
@@ -594,7 +617,6 @@ class _BarangMasukPageState extends State<BarangMasukPage> {
           namaBarang: namaBarang,
           jumlahDiserahkan: int.tryParse(jumlah) ?? 0,
           jumlahDiterima: penerimaan.jumlah,
-          satuan: satuanBarang,
           warna: penerimaan.warna,
           ukuran: ukuran,
           keterangan: penerimaan.keterangan,

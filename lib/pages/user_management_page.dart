@@ -13,13 +13,10 @@ class UserManagementPage extends StatefulWidget {
 
 class _UserManagementPageState extends State<UserManagementPage> {
   static const _roles = [
-    'admin',
     'owner',
+    'admin',
     'staff',
-    'kordinator',
-    'customservices',
-    'user',
-    'suplayer',
+    'konveksi',
   ];
 
   final _users = FirebaseFirestore.instance.collection('users');
@@ -91,7 +88,8 @@ class _UserManagementPageState extends State<UserManagementPage> {
     final nameController = TextEditingController(
       text: user.data()['name'] as String? ?? '',
     );
-    var role = user.data()['role'] as String? ?? 'user';
+    final existingRole = user.data()['role'] as String? ?? '';
+    String? role = _roles.contains(existingRole) ? existingRole : null;
 
     final changes = await showDialog<Map<String, dynamic>>(
       context: context,
@@ -111,6 +109,7 @@ class _UserManagementPageState extends State<UserManagementPage> {
                       DropdownButtonFormField<String>(
                         initialValue: role,
                         decoration: const InputDecoration(labelText: 'Peran'),
+                        hint: const Text('Pilih peran'),
                         items:
                             _roles
                                 .map(
@@ -133,11 +132,13 @@ class _UserManagementPageState extends State<UserManagementPage> {
                     ),
                     FilledButton(
                       onPressed:
-                          () => Navigator.pop(context, {
-                            'name': nameController.text.trim(),
-                            'role': role,
-                            'active': true,
-                          }),
+                          role == null
+                              ? null
+                              : () => Navigator.pop(context, {
+                                  'name': nameController.text.trim(),
+                                  'role': role,
+                                  'active': true,
+                                }),
                       child: const Text('Simpan'),
                     ),
                   ],

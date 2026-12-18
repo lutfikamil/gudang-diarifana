@@ -10,7 +10,18 @@ Aplikasi ini untuk mengontrol stok gudang dapur MBG basis Android dan web.
 Fitur
 
 Multi user
-Anda bisa membuat user admin, staff, penerima barang, pengolah bahan dan supalayer dengan hak akses berbeda.
+Peran pengguna: owner, admin, staff, dan konveksi. Akun konveksi hanya dapat
+melihat penyerahan yang ditujukan ke akun tersebut dan mencatat penerimaan
+barang dari konveksi. Penyerahan lama perlu ditautkan ke akun konveksi melalui
+edit penyerahan agar dapat terlihat oleh akun tersebut. Akun dengan peran lama
+perlu ditetapkan ulang ke salah satu dari empat peran di Manajemen Pengguna.
+Jenis barang untuk penyerahan ke konveksi (nama, ukuran, dan harga) diatur
+terlebih dahulu pada tab Pengaturan Jenis Barang di halaman penyerahan. Warna
+barang dicatat saat penyerahan atau saat penerimaan jika warnanya campur; jumlah
+barang yang diserahkan dan diterima dicatat dalam pcs. Tab Ringkasan Proses
+menampilkan sisa barang di konveksi, ringkasan per jenis barang dan ukuran,
+filter berdasarkan konveksi/jenis/ukuran/warna, pencarian, serta ekspor Excel
+sesuai hasil filter.
 
 Daftar stok gudang,
 menampilkan stok yang berada di gudang.

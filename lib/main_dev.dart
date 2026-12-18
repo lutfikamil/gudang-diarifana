@@ -26,7 +26,7 @@ class MyAppDev extends StatelessWidget {
       debugShowCheckedModeBanner: false,
 
       // 🔥 PENANDA JELAS INI DEV
-      title: 'Gudang App (DEV)',
+      title: 'Gudang LA (DEV)',
 
       home: Stack(
         children: [

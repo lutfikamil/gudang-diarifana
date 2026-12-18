@@ -23,8 +23,23 @@ service cloud.firestore {
       return hasAppAccess() && role() in ['admin', 'owner', 'staff'];
     }
 
+    function isKonveksi() {
+      return hasAppAccess() && role() == 'konveksi';
+    }
+
+    function isOwnReceipt(handoverId) {
+      let handoverPath = /databases/$(database)/documents/barang_keluar/$(handoverId);
+      return exists(handoverPath)
+        && get(handoverPath).data.get('konveksiEmail', '') == request.auth.token.email
+        && getAfter(handoverPath).data.get('jumlahDiterima', 0)
+          > get(handoverPath).data.get('jumlahDiterima', 0);
+    }
+
     match /users/{userId} {
-      allow read: if signedIn() && (request.auth.uid == userId || canManage());
+      allow read: if signedIn()
+        && (request.auth.uid == userId
+          || canManage()
+          || (canWriteInventory() && resource.data.role == 'konveksi'));
       allow create: if signedIn()
         && request.auth.uid == userId
         && (
@@ -37,7 +52,7 @@ service cloud.firestore {
           ||
           (
             get(/databases/$(database)/documents/app_config/instance).data.adminUid != userId
-            && request.resource.data.role == 'user'
+            && request.resource.data.role == 'konveksi'
             && request.resource.data.status == 'pending'
             && request.resource.data.active == false
           )
@@ -59,31 +74,73 @@ service cloud.firestore {
     }
 
     match /barang/{document=**} {
-      allow read: if hasAppAccess();
-      allow create, delete: if canWriteInventory();
-      allow update: if canWriteInventory()
-        && (role() in ['admin', 'staff']
-          || !request.resource.data.diff(resource.data).affectedKeys()
-            .hasAny(['stok', 'keterangan']));
+      allow read: if hasAppAccess()
+        && (!isKonveksi()
+          || resource.data.get('konveksiEmail', '') == request.auth.token.email);
+      allow create: if canWriteInventory()
+        || (isKonveksi()
+          && request.resource.data.get('konveksiEmail', '') == request.auth.token.email
+          && isOwnReceipt(request.resource.data.lastPenyerahanId));
+      allow delete: if canWriteInventory();
+      allow update: if (canWriteInventory()
+          && (role() in ['owner', 'admin', 'staff']
+            || !request.resource.data.diff(resource.data).affectedKeys()
+              .hasAny(['stok', 'keterangan'])))
+        || (isKonveksi()
+          && resource.data.get('konveksiEmail', '') == request.auth.token.email
+          && request.resource.data.get('konveksiEmail', '') == request.auth.token.email
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['stok', 'updatedAt', 'lastPenyerahanId'])
+          && isOwnReceipt(request.resource.data.lastPenyerahanId));
     }
     match /pesanan/{document=**} {
-      allow read: if hasAppAccess();
+      allow read: if hasAppAccess() && !isKonveksi();
       allow create, update, delete: if canWriteInventory();
     }
     match /barang_masuk/{document=**} {
-      allow read, write: if canWriteInventory();
-    }
-    match /barang_keluar/{document=**} {
-      allow read: if hasAppAccess();
-      allow create: if hasAppAccess() && role() in ['admin', 'owner', 'staff', 'kordinator'];
+      allow read: if canWriteInventory();
+      allow create: if canWriteInventory()
+        || (isKonveksi()
+          && request.resource.data.get('konveksiEmail', '') == request.auth.token.email
+          && isOwnReceipt(request.resource.data.penyerahanId));
       allow update, delete: if canWriteInventory();
     }
+    match /barang_keluar/{document=**} {
+      allow read: if canWriteInventory()
+        || (isKonveksi()
+          && resource.data.get('konveksiEmail', '') == request.auth.token.email);
+      allow create: if canWriteInventory();
+      allow delete: if canWriteInventory();
+      allow update: if canWriteInventory()
+        || (isKonveksi()
+          && resource.data.get('konveksiEmail', '') == request.auth.token.email
+          && request.resource.data.get('konveksiEmail', '') == request.auth.token.email
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly([
+              'status',
+              'warna',
+              'keteranganPenerimaan',
+              'diterimaAt',
+              'lastDiterimaAt',
+              'jumlahDiterima',
+              'satuanDiterima'
+            ])
+          && request.resource.data.get('status', '') in ['menunggu', 'selesai']
+          && request.resource.data.get('jumlahDiterima', 0)
+            >= resource.data.get('jumlahDiterima', 0)
+          && request.resource.data.get('jumlahDiterima', 0)
+            <= resource.data.jumlah);
+    }
     match /kategori_barang/{document=**} {
-      allow read: if hasAppAccess();
+      allow read: if hasAppAccess() && !isKonveksi();
       allow write: if canManage();
     }
     match /opsi_penyerahan/{optionId} {
-      allow read: if hasAppAccess();
+      allow read: if canWriteInventory();
+      allow create, update, delete: if canWriteInventory();
+    }
+    match /jenis_barang_konveksi/{jenisId} {
+      allow read: if canWriteInventory();
       allow create, update, delete: if canWriteInventory();
     }
     match /{document=**} {

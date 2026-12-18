@@ -65,8 +65,8 @@ class AuthService {
     }
   }
 
-  /// The first Firebase account is the single default admin. Later accounts
-  /// get a regular role and cannot claim admin by creating their own profile.
+  /// The first Firebase account is the default admin. New accounts start with
+  /// the least-privileged operational role and cannot claim admin themselves.
   static Future<void> _initializeUserProfile(
     User user, {
     String? name,
@@ -105,7 +105,7 @@ class AuthService {
       }
 
       final isFirstAccount = !config.exists;
-      final assignedRole = isFirstAccount ? 'admin' : 'user';
+      final assignedRole = isFirstAccount ? 'admin' : 'konveksi';
       transaction.set(profileRef, {
         'email': user.email,
         'name': (name?.isNotEmpty ?? false) ? name : user.displayName ?? '',
@@ -127,9 +127,7 @@ class AuthService {
   static bool isOwner() => _role == 'owner' || _role == 'admin';
   static bool isAdmin() => _role == 'admin';
   static bool isStaff() => _role == 'staff';
-  static bool isUser() => _role == 'user';
-  static bool isCustomservices() => _role == 'customservices';
-  static bool isSuplayer() => _role == 'suplayer';
+  static bool isKonveksi() => _role == 'konveksi';
 
   static Future<void> logout() async {
     await _auth.signOut();

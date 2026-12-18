@@ -11,8 +11,14 @@ class PengaturanPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (AuthService.isKonveksi()) {
+      return const Scaffold(
+        body: Center(child: Text('Anda tidak punya akses')),
+      );
+    }
+
     final role = AuthService.role ?? 'user';
-    final isAdmin = canAccess(role, ['admin']);
+    final canManageUsers = canAccess(role, ['admin', 'owner']);
     final canManageCategories = canAccess(role, ['admin', 'owner']);
 
     return Scaffold(
@@ -34,11 +40,11 @@ class PengaturanPage extends StatelessWidget {
                   ),
             ),
           ),
-          if (isAdmin || canManageCategories) ...[
+          if (canManageUsers || canManageCategories) ...[
             const SizedBox(height: 20),
             _sectionTitle('Administrasi'),
           ],
-          if (isAdmin)
+          if (canManageUsers)
             Card(
               child: ListTile(
                 leading: const Icon(Icons.manage_accounts_outlined),
@@ -58,7 +64,7 @@ class PengaturanPage extends StatelessWidget {
             Card(
               child: ListTile(
                 leading: const Icon(Icons.category_outlined),
-                title: const Text('Pengaturan Kategori'),
+                title: const Text('Pengaturan Kategori Barang'),
                 subtitle: const Text('Tambah, ubah, dan hapus kategori barang'),
                 trailing: const Icon(Icons.chevron_right),
                 onTap:

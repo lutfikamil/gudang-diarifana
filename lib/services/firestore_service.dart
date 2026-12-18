@@ -6,6 +6,7 @@ import 'package:crypto/crypto.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:excel/excel.dart';
 
+import 'auth_service.dart';
 import 'firestore_helper.dart';
 
 class FirestoreService {
@@ -19,40 +20,129 @@ class FirestoreService {
     ).orderBy('createdAt', descending: true).snapshots();
   }
 
-  static Stream<QuerySnapshot<Map<String, dynamic>>> getPenyerahanKonveksi() {
+  static Stream<QuerySnapshot<Map<String, dynamic>>> getPenyerahanKonveksi({
+    bool ownOnly = false,
+  }) {
+    final handovers = FirestoreHelper.collection('barang_keluar');
+    if (ownOnly) {
+      final email = FirebaseAuth.instance.currentUser?.email;
+      if (email == null || email.isEmpty) {
+        return Stream.error(StateError('Email akun konveksi tidak tersedia.'));
+      }
+      return handovers.where('konveksiEmail', isEqualTo: email).snapshots();
+    }
+    return handovers.orderBy('waktu', descending: true).snapshots();
+  }
+
+  static Future<List<Map<String, String>>> getAkunKonveksi() async {
+    final snapshot =
+        await FirestoreHelper.collection(
+          'users',
+        ).where('role', isEqualTo: 'konveksi').get();
+    final accounts =
+        snapshot.docs
+            .where((doc) {
+              final data = doc.data();
+              return data['active'] != false &&
+                  (data['status'] as String? ?? 'approved') == 'approved';
+            })
+            .map((doc) {
+              final data = doc.data();
+              return {
+                'uid': doc.id,
+                'email': (data['email'] ?? '').toString().trim(),
+                'name': (data['name'] ?? '').toString().trim(),
+              };
+            })
+            .where((account) => account['email']!.isNotEmpty)
+            .toList()
+          ..sort(
+            (a, b) =>
+                a['name']!.toLowerCase().compareTo(b['name']!.toLowerCase()),
+          );
+    return accounts;
+  }
+
+  static Stream<QuerySnapshot<Map<String, dynamic>>> getJenisBarangKonveksi() {
     return FirestoreHelper.collection(
-      'barang_keluar',
-    ).orderBy('waktu', descending: true).snapshots();
+      'jenis_barang_konveksi',
+    ).orderBy('namaBarang').snapshots();
+  }
+
+  static Future<List<QueryDocumentSnapshot<Map<String, dynamic>>>>
+  listJenisBarangKonveksi() async {
+    final snapshot =
+        await FirestoreHelper.collection(
+          'jenis_barang_konveksi',
+        ).orderBy('namaBarang').get();
+    return snapshot.docs;
+  }
+
+  static Future<void> simpanJenisBarangKonveksi({
+    String? jenisId,
+    required String namaBarang,
+    required String ukuran,
+    required num harga,
+  }) async {
+    final nama = namaBarang.trim();
+    final size = ukuran.trim();
+    if (nama.isEmpty || size.isEmpty || harga < 0) {
+      throw ArgumentError('Nama barang, ukuran, dan harga valid wajib diisi.');
+    }
+
+    final collection = FirestoreHelper.collection('jenis_barang_konveksi');
+    final data = {
+      'namaBarang': nama,
+      'ukuran': size,
+      'harga': harga,
+      'updatedAt': FieldValue.serverTimestamp(),
+    };
+    if (jenisId == null) {
+      await collection.add({
+        ...data,
+        'createdAt': FieldValue.serverTimestamp(),
+      });
+    } else {
+      await collection.doc(jenisId).update(data);
+    }
   }
 
   /// Daftar pilihan nama barang dan ukuran yang pernah digunakan.
   static Future<List<String>> getOpsiPenyerahan(String jenis) async {
-    final snapshot = await FirestoreHelper.collection('opsi_penyerahan')
-        .where('jenis', isEqualTo: jenis)
-        .get();
-    final values = snapshot.docs
-        .map((doc) => (doc.data()['nilai'] ?? '').toString().trim())
-        .where((value) => value.isNotEmpty)
-        .toSet()
-        .toList()
-      ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
+    final snapshot =
+        await FirestoreHelper.collection(
+          'opsi_penyerahan',
+        ).where('jenis', isEqualTo: jenis).get();
+    final values =
+        snapshot.docs
+            .map((doc) => (doc.data()['nilai'] ?? '').toString().trim())
+            .where((value) => value.isNotEmpty)
+            .toSet()
+            .toList()
+          ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
 
     // Saat pertama digunakan, isi pilihan dari riwayat penyerahan sebelumnya.
     if (values.isEmpty) {
       final handovers = await FirestoreHelper.collection('barang_keluar').get();
-      final legacyValues = handovers.docs
-          .map((doc) {
-            final data = doc.data();
-            return jenis == 'nama_barang'
-                ? (data['nama_barang'] ?? data['namaBarang'] ?? '').toString().trim()
-                : (data['ukuran'] ?? '').toString().trim();
-          })
-          .where((value) => value.isNotEmpty)
-          .toSet();
+      final legacyValues =
+          handovers.docs
+              .map((doc) {
+                final data = doc.data();
+                return jenis == 'nama_barang'
+                    ? (data['nama_barang'] ?? data['namaBarang'] ?? '')
+                        .toString()
+                        .trim()
+                    : (data['ukuran'] ?? '').toString().trim();
+              })
+              .where((value) => value.isNotEmpty)
+              .toSet();
       if (legacyValues.isNotEmpty) {
         final batch = FirebaseFirestore.instance.batch();
         for (final value in legacyValues) {
-          final id = sha256.convert(utf8.encode('$jenis|${value.toLowerCase()}')).toString();
+          final id =
+              sha256
+                  .convert(utf8.encode('$jenis|${value.toLowerCase()}'))
+                  .toString();
           batch.set(FirestoreHelper.doc('opsi_penyerahan', id), {
             'jenis': jenis,
             'nilai': value,
@@ -75,7 +165,8 @@ class FirestoreService {
   }) async {
     final value = nilai.trim();
     if (value.isEmpty) return;
-    final id = sha256.convert(utf8.encode('$jenis|${value.toLowerCase()}')).toString();
+    final id =
+        sha256.convert(utf8.encode('$jenis|${value.toLowerCase()}')).toString();
     await FirestoreHelper.doc('opsi_penyerahan', id).set({
       'jenis': jenis,
       'nilai': value,
@@ -83,6 +174,7 @@ class FirestoreService {
       'updatedAt': FieldValue.serverTimestamp(),
     }, SetOptions(merge: true));
   }
+
   static Stream<QuerySnapshot<Map<String, dynamic>>> getKategoriBarang() {
     return FirestoreHelper.collection(
       'kategori_barang',
@@ -273,6 +365,18 @@ class FirestoreService {
       throw ArgumentError.value(warna, 'warna', 'Tidak boleh kosong');
     }
 
+    if (AuthService.isKonveksi()) {
+      await _terimaHasilKonveksiMilikAkun(
+        penyerahanId: penyerahanId,
+        jumlahDiterima: jumlahDiterima,
+        selesai: selesai,
+        warna: warna,
+        keterangan: keterangan,
+        waktu: waktu,
+      );
+      return;
+    }
+
     final user = FirebaseAuth.instance.currentUser!;
     final penyerahanRef = FirestoreHelper.doc('barang_keluar', penyerahanId);
     final barangCollection = FirestoreHelper.collection('barang');
@@ -459,9 +563,168 @@ class FirestoreService {
           (currentHandover['jumlahDiterima'] as num? ?? 0) + jumlahDiterima;
       tx.update(penyerahanRef, {
         'status': selesai ? 'selesai' : 'menunggu',
+        'warna': warna.trim(),
         'keteranganPenerimaan': keterangan.trim(),
         if (selesai) 'diterimaAt': Timestamp.fromDate(waktu),
         'lastDiterimaAt': Timestamp.fromDate(waktu),
+        'jumlahDiterima': totalDiterima,
+        'satuanDiterima': satuan,
+      });
+    });
+  }
+
+  static Future<void> _terimaHasilKonveksiMilikAkun({
+    required String penyerahanId,
+    required int jumlahDiterima,
+    required bool selesai,
+    required String warna,
+    required String keterangan,
+    required DateTime waktu,
+  }) async {
+    final user = FirebaseAuth.instance.currentUser;
+    final email = user?.email;
+    if (user == null || email == null || email.isEmpty) {
+      throw StateError('Email akun konveksi tidak tersedia.');
+    }
+
+    final penyerahanRef = FirestoreHelper.doc('barang_keluar', penyerahanId);
+    final handoverSnapshot = await penyerahanRef.get();
+    if (!handoverSnapshot.exists) {
+      throw Exception('Data penyerahan ke konveksi tidak ditemukan');
+    }
+    final handover = handoverSnapshot.data()!;
+    if (handover['konveksiEmail'] != email) {
+      throw StateError('Penyerahan ini bukan milik akun konveksi Anda.');
+    }
+
+    final namaBarang = (handover['nama_barang'] ?? '').toString().trim();
+    final jumlah = handover['jumlah'];
+    final satuan = (handover['satuan'] ?? 'pcs').toString();
+    final ukuran = (handover['ukuran'] ?? '').toString().trim();
+    if (namaBarang.isEmpty || jumlah is! num || jumlah <= 0) {
+      throw Exception('Data nama barang atau jumlah penyerahan tidak valid');
+    }
+
+    final existingItems =
+        await FirestoreHelper.collection(
+          'barang',
+        ).where('konveksiEmail', isEqualTo: email).get();
+    final normalizedWarna = warna.trim().toLowerCase();
+    final normalizedUkuran = ukuran.toLowerCase();
+    final matchingItems =
+        existingItems.docs.where((doc) {
+          final data = doc.data();
+          return (data['nama_barang'] ?? '').toString().trim().toLowerCase() ==
+                  namaBarang.toLowerCase() &&
+              (data['warna'] ?? '').toString().trim().toLowerCase() ==
+                  normalizedWarna &&
+              (data['ukuran'] ?? '').toString().trim().toLowerCase() ==
+                  normalizedUkuran;
+        }).toList();
+
+    final barangCollection = FirestoreHelper.collection('barang');
+    final barangMasukCollection = FirestoreHelper.collection('barang_masuk');
+    final waktuTimestamp = Timestamp.fromDate(waktu);
+    await FirebaseFirestore.instance.runTransaction((transaction) async {
+      final currentHandoverSnapshot = await transaction.get(penyerahanRef);
+      if (!currentHandoverSnapshot.exists) {
+        throw Exception('Data penyerahan ke konveksi tidak ditemukan');
+      }
+      final currentHandover = currentHandoverSnapshot.data()!;
+      if (currentHandover['konveksiEmail'] != email) {
+        throw StateError('Penyerahan ini bukan milik akun konveksi Anda.');
+      }
+      if (currentHandover['status'] == 'selesai' ||
+          currentHandover['status'] == 'diterima') {
+        throw Exception('Penyerahan ini sudah dicatat sebagai diterima');
+      }
+      final totalDiserahkan = currentHandover['jumlah'];
+      if (totalDiserahkan is! num || totalDiserahkan <= 0) {
+        throw Exception('Jumlah penyerahan tidak valid.');
+      }
+      final totalSebelumnya = (currentHandover['jumlahDiterima'] as num?) ?? 0;
+      if (totalSebelumnya + jumlahDiterima > totalDiserahkan) {
+        throw ArgumentError('Jumlah diterima melebihi sisa penyerahan.');
+      }
+
+      final itemSnapshots = <DocumentSnapshot<Map<String, dynamic>>>[];
+      for (final item in matchingItems) {
+        itemSnapshots.add(await transaction.get(item.reference));
+      }
+
+      final barangMasukRef = barangMasukCollection.doc();
+      final kategori =
+          itemSnapshots.isEmpty
+              ? 'Belum dikategorikan'
+              : itemSnapshots.first.data()?['kategori'] ??
+                  'Belum dikategorikan';
+      final dataMasuk = <String, dynamic>{
+        'nama_barang': namaBarang,
+        'jumlah': jumlahDiterima,
+        'satuan': satuan,
+        'warna': warna.trim(),
+        'ukuran': ukuran,
+        'kategori': kategori,
+        'keterangan': keterangan.trim(),
+        'penyerahanId': penyerahanId,
+        'bahanDiserahkan': namaBarang,
+        'jumlahBahanDiserahkan': totalDiserahkan,
+        'satuanBahanDiserahkan': satuan,
+        'konveksi': currentHandover['konveksi'] ?? '-',
+        'konveksiEmail': email,
+        'konveksiUid': user.uid,
+        'uid': user.uid,
+        'email': email,
+        'user': email,
+        'waktu': waktuTimestamp,
+        'createdAt': FieldValue.serverTimestamp(),
+      };
+
+      if (itemSnapshots.isEmpty) {
+        final barangRef = barangCollection.doc();
+        transaction.set(barangRef, {
+          'nama': currentHandover['konveksi'] ?? '',
+          'nama_barang': namaBarang,
+          'stok': jumlahDiterima,
+          'satuan': satuan,
+          'warna': warna.trim(),
+          'ukuran': ukuran,
+          'kategori': kategori,
+          'konveksiEmail': email,
+          'konveksiUid': user.uid,
+          'lastPenyerahanId': penyerahanId,
+          'createdAt': FieldValue.serverTimestamp(),
+        });
+        dataMasuk['barangId'] = barangRef.id;
+      } else {
+        final itemSnapshot = itemSnapshots.first;
+        final item = itemSnapshot.data()!;
+        final stok = item['stok'];
+        if (stok is! num) {
+          throw FormatException('Stok barang ${itemSnapshot.id} tidak valid.');
+        }
+        final satuanStok = (item['satuan'] as String?) ?? 'pcs';
+        final stokDiterima = FirestoreHelper.convertQuantity(
+          jumlahDiterima,
+          fromUnit: satuan,
+          toUnit: satuanStok,
+        );
+        transaction.update(itemSnapshot.reference, {
+          'stok': stok + stokDiterima,
+          'lastPenyerahanId': penyerahanId,
+          'updatedAt': FieldValue.serverTimestamp(),
+        });
+        dataMasuk['barangId'] = itemSnapshot.id;
+      }
+
+      transaction.set(barangMasukRef, dataMasuk);
+      final totalDiterima = totalSebelumnya + jumlahDiterima;
+      transaction.update(penyerahanRef, {
+        'status': selesai ? 'selesai' : 'menunggu',
+        'warna': warna.trim(),
+        'keteranganPenerimaan': keterangan.trim(),
+        if (selesai) 'diterimaAt': waktuTimestamp,
+        'lastDiterimaAt': waktuTimestamp,
         'jumlahDiterima': totalDiterima,
         'satuanDiterima': satuan,
       });
@@ -586,19 +849,29 @@ class FirestoreService {
     required String penyerahanId,
     required String namaBarang,
     required int jumlah,
-    required String satuan,
+    required String jenisId,
+    required num harga,
+    required String warna,
     required String konveksi,
+    required String konveksiEmail,
+    required String konveksiUid,
     required String ukuran,
     String keterangan = '',
   }) async {
     if (jumlah <= 0) {
       throw ArgumentError.value(jumlah, 'jumlah', 'Harus lebih dari 0');
     }
+    if (harga < 0) {
+      throw ArgumentError.value(harga, 'harga', 'Tidak boleh negatif');
+    }
     if (konveksi.trim().isEmpty ||
+        konveksiEmail.trim().isEmpty ||
+        konveksiUid.trim().isEmpty ||
+        jenisId.trim().isEmpty ||
         namaBarang.trim().isEmpty ||
         ukuran.trim().isEmpty) {
       throw ArgumentError(
-        'Nama konveksi, nama barang, dan ukuran wajib diisi.',
+        'Jenis barang, akun konveksi, nama barang, dan ukuran wajib diisi.',
       );
     }
 
@@ -620,7 +893,9 @@ class FirestoreService {
           {
             'nama_barang': data['nama_barang'] ?? data['namaBarang'] ?? '',
             'jumlah': data['jumlah'] ?? 0,
-            'satuan': data['satuan'] ?? 'pcs',
+            'jenisBarangId': data['jenisBarangId'] ?? '',
+            'harga': data['harga'] ?? 0,
+            'warna': data['warna'] ?? '',
             'konveksi': data['konveksi'] ?? '',
             'ukuran': data['ukuran'] ?? '',
             'keterangan': data['keterangan'] ?? '',
@@ -630,8 +905,13 @@ class FirestoreService {
         ]),
         'nama_barang': namaBarang.trim(),
         'jumlah': jumlah,
-        'satuan': satuan,
+        'jenisBarangId': jenisId,
+        'harga': harga,
+        'warna': warna.trim(),
+        'satuan': FieldValue.delete(),
         'konveksi': konveksi.trim(),
+        'konveksiEmail': konveksiEmail.trim(),
+        'konveksiUid': konveksiUid.trim(),
         'ukuran': ukuran.trim(),
         'keterangan': keterangan.trim(),
         'updatedAt': FieldValue.serverTimestamp(),
@@ -645,11 +925,16 @@ class FirestoreService {
   static Future<void> barangKeluarBanyak({
     required String nomorPenyerahan,
     required String konveksi,
+    required String konveksiEmail,
+    required String konveksiUid,
     required List<Map<String, dynamic>> items,
     required Timestamp waktu,
   }) async {
     if (konveksi.trim().isEmpty) {
       throw ArgumentError.value(konveksi, 'konveksi', 'Tidak boleh kosong');
+    }
+    if (konveksiEmail.trim().isEmpty || konveksiUid.trim().isEmpty) {
+      throw ArgumentError('Akun konveksi wajib dipilih.');
     }
     if (items.isEmpty) {
       throw ArgumentError.value(
@@ -667,14 +952,19 @@ class FirestoreService {
     for (final item in items) {
       final namaBarang = (item['namaBarang'] ?? '').toString().trim();
       final jumlah = item['jumlah'];
-      final satuan = (item['satuan'] ?? 'pcs').toString();
       final ukuran = (item['ukuran'] ?? '').toString().trim();
+      final harga = item['harga'];
+      final jenisId = (item['jenisBarangId'] ?? '').toString().trim();
+      final warna = (item['warna'] ?? '').toString().trim();
       if (namaBarang.isEmpty ||
           jumlah is! int ||
           jumlah <= 0 ||
-          ukuran.isEmpty) {
+          ukuran.isEmpty ||
+          jenisId.isEmpty ||
+          harga is! num ||
+          harga < 0) {
         throw ArgumentError(
-          'Setiap barang wajib memiliki nama, jumlah lebih dari 0, dan ukuran.',
+          'Setiap barang wajib memilih jenis barang dan memiliki jumlah lebih dari 0.',
         );
       }
 
@@ -684,8 +974,12 @@ class FirestoreService {
         'nomorPenyerahan': nomorPenyerahan,
         'nama_barang': namaBarang,
         'jumlah': jumlah,
-        'satuan': satuan,
+        'jenisBarangId': item['jenisBarangId'] ?? jenisId,
+        'harga': harga,
+        'warna': warna,
         'konveksi': konveksi.trim(),
+        'konveksiEmail': konveksiEmail.trim(),
+        'konveksiUid': konveksiUid.trim(),
         'ukuran': ukuran,
         'keterangan': (item['keterangan'] ?? '').toString().trim(),
         'user': user,

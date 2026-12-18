@@ -4,7 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'firebase_options.dart';
 import 'auth/login_page.dart';
-import 'pages/barang_page.dart';
+import 'pages/dashboard_page.dart';
 import 'services/auth_service.dart';
 
 void main() async {
@@ -27,7 +27,8 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      home: AuthService.currentUser == null ? LoginPage() : BarangPage(),
+      title: 'Gudang LA',
+      home: AuthService.currentUser == null ? LoginPage() : DashboardPage(),
     );
   }
 }

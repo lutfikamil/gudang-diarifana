@@ -130,8 +130,8 @@ class _RegisterPageState extends State<RegisterPage> {
             children: [
               const SizedBox(height: 8),
               const Text(
-                'Akun pertama menjadi admin. Pendaftaran akun berikutnya harus '
-                'disetujui admin sebelum dapat digunakan.',
+                'Akun pertama menjadi admin. Akun berikutnya menggunakan peran '
+                'konveksi sampai disetujui dan perannya diatur admin.',
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 12),
