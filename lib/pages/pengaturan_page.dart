@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../services/auth_service.dart';
 import '../utils/role_helper.dart';
@@ -27,10 +27,11 @@ class PengaturanPage extends StatelessWidget {
               title: const Text('Profil'),
               subtitle: const Text('Informasi akun dan ubah password'),
               trailing: const Icon(Icons.chevron_right),
-              onTap: () => Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const ProfilePage()),
-              ),
+              onTap:
+                  () => Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const ProfilePage()),
+                  ),
             ),
           ),
           if (isAdmin || canManageCategories) ...[
@@ -44,10 +45,13 @@ class PengaturanPage extends StatelessWidget {
                 title: const Text('Manajemen Pengguna'),
                 subtitle: const Text('Persetujuan, peran, dan status pengguna'),
                 trailing: const Icon(Icons.chevron_right),
-                onTap: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const UserManagementPage()),
-                ),
+                onTap:
+                    () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const UserManagementPage(),
+                      ),
+                    ),
               ),
             ),
           if (canManageCategories)
@@ -57,12 +61,13 @@ class PengaturanPage extends StatelessWidget {
                 title: const Text('Pengaturan Kategori'),
                 subtitle: const Text('Tambah, ubah, dan hapus kategori barang'),
                 trailing: const Icon(Icons.chevron_right),
-                onTap: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => const PengaturanKategoriPage(),
-                  ),
-                ),
+                onTap:
+                    () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const PengaturanKategoriPage(),
+                      ),
+                    ),
               ),
             ),
         ],

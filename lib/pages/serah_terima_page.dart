@@ -3,7 +3,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import '../utils/number_format.dart';
 import '../utils/zebra_table.dart';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'dart:typed_data';
 
@@ -80,19 +80,20 @@ class _SerahTerimaPageState extends State<SerahTerimaPage>
           ],
         ),
       ),
-      floatingActionButton: _tabs.index == 2 && !AuthService.isOwner()
-          ? null
-          : FloatingActionButton.extended(
-              onPressed: _openForm,
-              icon: const Icon(Icons.add),
-              label: Text(
-                _tabs.index == 0
-                    ? 'Catat Terima'
-                    : _tabs.index == 1
-                    ? 'Catat Serah'
-                    : 'Tambah Barang',
+      floatingActionButton:
+          _tabs.index == 2 && !AuthService.isOwner()
+              ? null
+              : FloatingActionButton.extended(
+                onPressed: _openForm,
+                icon: const Icon(Icons.add),
+                label: Text(
+                  _tabs.index == 0
+                      ? 'Catat Terima'
+                      : _tabs.index == 1
+                      ? 'Catat Serah'
+                      : 'Tambah Barang',
+                ),
               ),
-            ),
       body: TabBarView(
         controller: _tabs,
         children: const [_TerimaList(), _SerahList(), _MasterList()],
@@ -129,28 +130,31 @@ class _TerimaListState extends State<_TerimaList> {
       // Data transaksi lama tetap tersimpan; hanya periode ringkasannya yang berganti.
       final weekStart = _startOfCurrentWeekSunday(DateTime.now());
       final weekEnd = weekStart.add(const Duration(days: 7));
-      final weeklyDocs = allDocs.where((doc) {
-        final value = doc.data()['tanggal'];
-        if (value is! Timestamp) return false;
-        final date = value.toDate().toLocal();
-        return !date.isBefore(weekStart) && date.isBefore(weekEnd);
-      }).toList();
+      final weeklyDocs =
+          allDocs.where((doc) {
+            final value = doc.data()['tanggal'];
+            if (value is! Timestamp) return false;
+            final date = value.toDate().toLocal();
+            return !date.isBefore(weekStart) && date.isBefore(weekEnd);
+          }).toList();
 
       // Penerimaan selesai tetap terlihat selama minggu berjalan.
       // Penerimaan lama yang belum selesai tetap ditampilkan agar bisa diproses.
-      final docs = allDocs.where((doc) {
-        final d = doc.data();
-        final received = _number(d['jumlahDiterima']);
-        final accounted =
-            _number(d['jumlahBarangJadi']) +
-            _number(d['jumlahRusak']) +
-            _number(d['jumlahKurang']);
-        if (accounted < received) return true;
-        final value = d['tanggal'];
-        if (value is! Timestamp) return false;
-        final date = value.toDate().toLocal();
-        return !date.isBefore(weekStart) && date.isBefore(weekEnd);
-      }).toList()..sort((a, b) => _compareBarangDocs(a, b, _urutkan));
+      final docs =
+          allDocs.where((doc) {
+              final d = doc.data();
+              final received = _number(d['jumlahDiterima']);
+              final accounted =
+                  _number(d['jumlahBarangJadi']) +
+                  _number(d['jumlahRusak']) +
+                  _number(d['jumlahKurang']);
+              if (accounted < received) return true;
+              final value = d['tanggal'];
+              if (value is! Timestamp) return false;
+              final date = value.toDate().toLocal();
+              return !date.isBefore(weekStart) && date.isBefore(weekEnd);
+            }).toList()
+            ..sort((a, b) => _compareBarangDocs(a, b, _urutkan));
       // Ringkasan memakai seluruh transaksi minggu ini, termasuk yang sudah selesai.
       final totalReceived = weeklyDocs.fold<int>(
         0,
@@ -186,20 +190,22 @@ class _TerimaListState extends State<_TerimaList> {
             _NamaBarangSummary(totals: totalsByName),
             _ExportBar(
               title: 'Penerimaan Barang',
-              onExcel: () => _exportTable(
-                'Penerimaan Barang',
-                docs,
-                serah: false,
-                excel: true,
-                context: context,
-              ),
-              onPdf: () => _exportTable(
-                'Penerimaan Barang',
-                docs,
-                serah: false,
-                excel: false,
-                context: context,
-              ),
+              onExcel:
+                  () => _exportTable(
+                    'Penerimaan Barang',
+                    docs,
+                    serah: false,
+                    excel: true,
+                    context: context,
+                  ),
+              onPdf:
+                  () => _exportTable(
+                    'Penerimaan Barang',
+                    docs,
+                    serah: false,
+                    excel: false,
+                    context: context,
+                  ),
             ),
             const Expanded(
               child: _EmptyView(
@@ -221,12 +227,12 @@ class _TerimaListState extends State<_TerimaList> {
             short = _number(d['jumlahKurang']);
         final accounted = finished + damaged + short;
         final isComplete = accounted >= received;
-        final warnaKeterangan = (d['warnaKeteranganSnapshot'] ?? '')
-            .toString()
-            .trim();
-        final warna = d['warnaModeSnapshot'] == 'campur'
-            ? 'Campur${warnaKeterangan.isEmpty ? '' : ' • $warnaKeterangan'}'
-            : (warnaKeterangan.isEmpty ? '-' : warnaKeterangan);
+        final warnaKeterangan =
+            (d['warnaKeteranganSnapshot'] ?? '').toString().trim();
+        final warna =
+            d['warnaModeSnapshot'] == 'campur'
+                ? 'Campur${warnaKeterangan.isEmpty ? '' : ' • $warnaKeterangan'}'
+                : (warnaKeterangan.isEmpty ? '-' : warnaKeterangan);
         final remaining = received - accounted;
         rows.add(
           DataRow(
@@ -249,20 +255,23 @@ class _TerimaListState extends State<_TerimaList> {
                   children: [
                     if (AuthService.isOwner())
                       TextButton(
-                        onPressed: () => showDialog<void>(
-                          context: context,
-                          builder: (_) =>
-                              _TerimaEditDialog(id: doc.id, initial: d),
-                        ),
+                        onPressed:
+                            () => showDialog<void>(
+                              context: context,
+                              builder:
+                                  (_) =>
+                                      _TerimaEditDialog(id: doc.id, initial: d),
+                            ),
                         child: const Text('Edit'),
                       ),
                     if (remaining > 0)
                       TextButton(
-                        onPressed: () => showDialog<void>(
-                          context: context,
-                          builder: (_) =>
-                              _SerahDialog(initialReceiptId: doc.id),
-                        ),
+                        onPressed:
+                            () => showDialog<void>(
+                              context: context,
+                              builder:
+                                  (_) => _SerahDialog(initialReceiptId: doc.id),
+                            ),
                         child: const Text('Serah'),
                       ),
                     if (!AuthService.isOwner() && remaining <= 0)
@@ -289,20 +298,22 @@ class _TerimaListState extends State<_TerimaList> {
             onSortChanged: (v) {
               if (v != null) setState(() => _urutkan = v);
             },
-            onExcel: () => _exportTable(
-              'Penerimaan Barang',
-              docs,
-              serah: false,
-              excel: true,
-              context: context,
-            ),
-            onPdf: () => _exportTable(
-              'Penerimaan Barang',
-              docs,
-              serah: false,
-              excel: false,
-              context: context,
-            ),
+            onExcel:
+                () => _exportTable(
+                  'Penerimaan Barang',
+                  docs,
+                  serah: false,
+                  excel: true,
+                  context: context,
+                ),
+            onPdf:
+                () => _exportTable(
+                  'Penerimaan Barang',
+                  docs,
+                  serah: false,
+                  excel: false,
+                  context: context,
+                ),
           ),
           Expanded(
             child: _ExcelTable(
@@ -395,8 +406,9 @@ class _TerimaTotalCard extends StatelessWidget {
             const SizedBox(height: 2),
             Text(
               formatAngka(value),
-              style: Theme.of(context).textTheme.titleMedium
-                  ?.copyWith(fontWeight: FontWeight.bold),
+              style: Theme.of(
+                context,
+              ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
             ),
             // Text('pcs', style: Theme.of(context).textTheme.labelSmall),
           ],
@@ -414,8 +426,9 @@ class _NamaBarangSummary extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (totals.isEmpty) return const SizedBox.shrink();
-    final entries = totals.entries.toList()
-      ..sort((a, b) => a.key.toLowerCase().compareTo(b.key.toLowerCase()));
+    final entries =
+        totals.entries.toList()
+          ..sort((a, b) => a.key.toLowerCase().compareTo(b.key.toLowerCase()));
     return Padding(
       padding: const EdgeInsets.fromLTRB(8, 2, 8, 4),
       child: Column(
@@ -454,9 +467,8 @@ class _SerahListState extends State<_SerahList> {
   DateTime get _currentWeekStart => _startOfCurrentWeekSunday(DateTime.now());
 
   DateTime get _periodStart {
-    final date = _customPeriod
-        ? _customFrom ?? _currentWeekStart
-        : _currentWeekStart;
+    final date =
+        _customPeriod ? _customFrom ?? _currentWeekStart : _currentWeekStart;
     return DateTime(date.year, date.month, date.day);
   }
 
@@ -564,12 +576,14 @@ class _SerahListState extends State<_SerahList> {
             }
             final start = _periodStart;
             final endExclusive = _periodEndExclusive;
-            final docs = snapshot.data!.docs.where((doc) {
-              final value = doc.data()['tanggal'];
-              if (value is! Timestamp) return false;
-              final date = value.toDate().toLocal();
-              return !date.isBefore(start) && date.isBefore(endExclusive);
-            }).toList()..sort((a, b) => _compareBarangDocs(a, b, _urutkan));
+            final docs =
+                snapshot.data!.docs.where((doc) {
+                    final value = doc.data()['tanggal'];
+                    if (value is! Timestamp) return false;
+                    final date = value.toDate().toLocal();
+                    return !date.isBefore(start) && date.isBefore(endExclusive);
+                  }).toList()
+                  ..sort((a, b) => _compareBarangDocs(a, b, _urutkan));
             final totalsByName = _sumQuantityByName(docs, 'jumlahBarangJadi');
             if (docs.isEmpty) {
               return Column(
@@ -578,22 +592,24 @@ class _SerahListState extends State<_SerahList> {
                   _NamaBarangSummary(totals: totalsByName),
                   _ExportBar(
                     title: 'Pengembalian Barang',
-                    onExcel: () => _exportTable(
-                      'Pengembalian Barang',
-                      docs,
-                      serah: true,
-                      diterimaById: diterimaById,
-                      excel: true,
-                      context: context,
-                    ),
-                    onPdf: () => _exportTable(
-                      'Pengembalian Barang',
-                      docs,
-                      serah: true,
-                      diterimaById: diterimaById,
-                      excel: false,
-                      context: context,
-                    ),
+                    onExcel:
+                        () => _exportTable(
+                          'Pengembalian Barang',
+                          docs,
+                          serah: true,
+                          diterimaById: diterimaById,
+                          excel: true,
+                          context: context,
+                        ),
+                    onPdf:
+                        () => _exportTable(
+                          'Pengembalian Barang',
+                          docs,
+                          serah: true,
+                          diterimaById: diterimaById,
+                          excel: false,
+                          context: context,
+                        ),
                   ),
                   const Expanded(
                     child: _EmptyView(
@@ -636,13 +652,17 @@ class _SerahListState extends State<_SerahList> {
                     DataCell(
                       AuthService.isOwner()
                           ? TextButton(
-                              onPressed: () => showDialog<void>(
-                                context: context,
-                                builder: (_) =>
-                                    _SerahEditDialog(id: doc.id, initial: d),
-                              ),
-                              child: const Text('Edit'),
-                            )
+                            onPressed:
+                                () => showDialog<void>(
+                                  context: context,
+                                  builder:
+                                      (_) => _SerahEditDialog(
+                                        id: doc.id,
+                                        initial: d,
+                                      ),
+                                ),
+                            child: const Text('Edit'),
+                          )
                           : const Text('-'),
                     ),
                   ],
@@ -660,22 +680,24 @@ class _SerahListState extends State<_SerahList> {
                   onSortChanged: (v) {
                     if (v != null) setState(() => _urutkan = v);
                   },
-                  onExcel: () => _exportTable(
-                    'Penyerahan Barang',
-                    docs,
-                    serah: true,
-                    diterimaById: diterimaById,
-                    excel: true,
-                    context: context,
-                  ),
-                  onPdf: () => _exportTable(
-                    'Penyerahan Barang',
-                    docs,
-                    serah: true,
-                    diterimaById: diterimaById,
-                    excel: false,
-                    context: context,
-                  ),
+                  onExcel:
+                      () => _exportTable(
+                        'Penyerahan Barang',
+                        docs,
+                        serah: true,
+                        diterimaById: diterimaById,
+                        excel: true,
+                        context: context,
+                      ),
+                  onPdf:
+                      () => _exportTable(
+                        'Penyerahan Barang',
+                        docs,
+                        serah: true,
+                        diterimaById: diterimaById,
+                        excel: false,
+                        context: context,
+                      ),
                 ),
                 Expanded(
                   child: _ExcelTable(
@@ -720,13 +742,11 @@ class _MasterList extends StatelessWidget {
         if (!snapshot.hasData) {
           return const Center(child: CircularProgressIndicator());
         }
-        final docs = [...snapshot.data!.docs]
-          ..sort(
-            (a, b) => (a.data()['nama'] ?? '')
-                .toString()
-                .toLowerCase()
-                .compareTo((b.data()['nama'] ?? '').toString().toLowerCase()),
-          );
+        final docs = [...snapshot.data!.docs]..sort(
+          (a, b) => (a.data()['nama'] ?? '').toString().toLowerCase().compareTo(
+            (b.data()['nama'] ?? '').toString().toLowerCase(),
+          ),
+        );
         if (docs.isEmpty) {
           return const _EmptyView(
             title: 'Master barang masih kosong',
@@ -761,33 +781,35 @@ class _MasterList extends StatelessWidget {
                     DataCell(
                       AuthService.isOwner()
                           ? PopupMenuButton<String>(
-                              onSelected: (value) async {
-                                if (value == 'edit') {
-                                  await showDialog<void>(
-                                    context: context,
-                                    builder: (_) =>
-                                        _MasterDialog(id: doc.id, initial: d),
-                                  );
-                                } else {
-                                  await SerahTerimaService.setMasterActive(
-                                    doc.id,
-                                    !active,
-                                  );
-                                }
-                              },
-                              itemBuilder: (_) => [
-                                const PopupMenuItem(
-                                  value: 'edit',
-                                  child: Text('Ubah'),
-                                ),
-                                PopupMenuItem(
-                                  value: 'toggle',
-                                  child: Text(
-                                    active ? 'Nonaktifkan' : 'Aktifkan',
+                            onSelected: (value) async {
+                              if (value == 'edit') {
+                                await showDialog<void>(
+                                  context: context,
+                                  builder:
+                                      (_) =>
+                                          _MasterDialog(id: doc.id, initial: d),
+                                );
+                              } else {
+                                await SerahTerimaService.setMasterActive(
+                                  doc.id,
+                                  !active,
+                                );
+                              }
+                            },
+                            itemBuilder:
+                                (_) => [
+                                  const PopupMenuItem(
+                                    value: 'edit',
+                                    child: Text('Ubah'),
                                   ),
-                                ),
-                              ],
-                            )
+                                  PopupMenuItem(
+                                    value: 'toggle',
+                                    child: Text(
+                                      active ? 'Nonaktifkan' : 'Aktifkan',
+                                    ),
+                                  ),
+                                ],
+                          )
                           : const Text('-'),
                     ),
                   ],
@@ -832,9 +854,9 @@ class _TerimaDialogState extends State<_TerimaDialog> {
     super.dispose();
   }
 
-  void _message(String value) =>
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(value)));
+  void _message(String value) => ScaffoldMessenger.of(
+    context,
+  ).showSnackBar(SnackBar(content: Text(value)));
 
   Future<void> _save(
     List<QueryDocumentSnapshot<Map<String, dynamic>>> masters,
@@ -916,9 +938,10 @@ class _TerimaDialogState extends State<_TerimaDialog> {
                               ),
                               if (_lines.length > 1)
                                 IconButton(
-                                  onPressed: () => setState(() {
-                                    _lines.removeAt(i).dispose();
-                                  }),
+                                  onPressed:
+                                      () => setState(() {
+                                        _lines.removeAt(i).dispose();
+                                      }),
                                   icon: const Icon(Icons.delete_outline),
                                 ),
                             ],
@@ -929,16 +952,17 @@ class _TerimaDialogState extends State<_TerimaDialog> {
                             decoration: const InputDecoration(
                               labelText: 'Barang / ukuran',
                             ),
-                            items: masters
-                                .map(
-                                  (m) => DropdownMenuItem(
-                                    value: m.id,
-                                    child: Text(
-                                      '${m.data()['nama']} • ${m.data()['ukuran']}',
-                                    ),
-                                  ),
-                                )
-                                .toList(),
+                            items:
+                                masters
+                                    .map(
+                                      (m) => DropdownMenuItem(
+                                        value: m.id,
+                                        child: Text(
+                                          '${m.data()['nama']} • ${m.data()['ukuran']}',
+                                        ),
+                                      ),
+                                    )
+                                    .toList(),
                             onChanged: (v) => setState(() => line.masterId = v),
                           ),
                           TextField(
@@ -963,18 +987,22 @@ class _TerimaDialogState extends State<_TerimaDialog> {
                                 child: Text('Campur / beberapa warna'),
                               ),
                             ],
-                            onChanged: (v) =>
-                                setState(() => line.warnaMode = v ?? 'satu'),
+                            onChanged:
+                                (v) => setState(
+                                  () => line.warnaMode = v ?? 'satu',
+                                ),
                           ),
                           TextField(
                             controller: line.warna,
                             decoration: InputDecoration(
-                              labelText: line.warnaMode == 'campur'
-                                  ? 'Rincian warna (contoh: hitam, navy, cream)'
-                                  : 'Nama warna',
-                              hintText: line.warnaMode == 'campur'
-                                  ? 'Boleh isi beberapa warna'
-                                  : 'Contoh: hitam',
+                              labelText:
+                                  line.warnaMode == 'campur'
+                                      ? 'Rincian warna (contoh: hitam, navy, cream)'
+                                      : 'Nama warna',
+                              hintText:
+                                  line.warnaMode == 'campur'
+                                      ? 'Boleh isi beberapa warna'
+                                      : 'Contoh: hitam',
                             ),
                           ),
                         ],
@@ -1075,9 +1103,9 @@ class _SerahDialogState extends State<_SerahDialog> {
     super.dispose();
   }
 
-  void _message(String value) =>
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(value)));
+  void _message(String value) => ScaffoldMessenger.of(
+    context,
+  ).showSnackBar(SnackBar(content: Text(value)));
 
   Future<void> _save(
     List<QueryDocumentSnapshot<Map<String, dynamic>>> receipts,
@@ -1125,20 +1153,20 @@ class _SerahDialogState extends State<_SerahDialog> {
     stream: SerahTerimaService.watchTerima(),
     builder: (context, snapshot) {
       final receipts = snapshot.data?.docs ?? [];
-      final available = receipts.where((doc) {
-        final d = doc.data();
-        final left =
-            _number(d['jumlahDiterima']) -
-            _number(d['jumlahBarangJadi']) -
-            _number(d['jumlahRusak']) -
-            _number(d['jumlahKurang']);
-        return left > 0;
-      }).toList();
+      final available =
+          receipts.where((doc) {
+            final d = doc.data();
+            final left =
+                _number(d['jumlahDiterima']) -
+                _number(d['jumlahBarangJadi']) -
+                _number(d['jumlahRusak']) -
+                _number(d['jumlahKurang']);
+            return left > 0;
+          }).toList();
 
       if (!_initialColorSynced && widget.initialReceiptId != null) {
-        final selected = receipts
-            .where((doc) => doc.id == widget.initialReceiptId)
-            .toList();
+        final selected =
+            receipts.where((doc) => doc.id == widget.initialReceiptId).toList();
         if (selected.isNotEmpty) {
           final d = selected.first.data();
           final color =
@@ -1183,9 +1211,10 @@ class _SerahDialogState extends State<_SerahDialog> {
                               ),
                               if (_lines.length > 1)
                                 IconButton(
-                                  onPressed: () => setState(
-                                    () => _lines.removeAt(i).dispose(),
-                                  ),
+                                  onPressed:
+                                      () => setState(
+                                        () => _lines.removeAt(i).dispose(),
+                                      ),
                                   icon: const Icon(Icons.delete_outline),
                                 ),
                             ],
@@ -1196,36 +1225,39 @@ class _SerahDialogState extends State<_SerahDialog> {
                             decoration: const InputDecoration(
                               labelText: 'Pilih transaksi Terima',
                             ),
-                            items: available.map((r) {
-                              final d = r.data();
-                              final left =
-                                  _number(d['jumlahDiterima']) -
-                                  _number(d['jumlahBarangJadi']) -
-                                  _number(d['jumlahRusak']) -
-                                  _number(d['jumlahKurang']);
-                              return DropdownMenuItem(
-                                value: r.id,
-                                child: Text(
-                                  '${d['namaBarangSnapshot']} • ${d['warnaKeteranganSnapshot']} • ${d['ukuranSnapshot']} (sisa $left pcs)',
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              );
-                            }).toList(),
-                            onChanged: (v) => setState(() {
-                              line.receiptId = v;
-                              final selected = available
-                                  .where((r) => r.id == v)
-                                  .toList();
-                              if (selected.isNotEmpty) {
-                                line.warna.text =
-                                    (selected.first
-                                                .data()['warnaKeteranganSnapshot'] ??
-                                            '')
-                                        .toString();
-                              } else {
-                                line.warna.clear();
-                              }
-                            }),
+                            items:
+                                available.map((r) {
+                                  final d = r.data();
+                                  final left =
+                                      _number(d['jumlahDiterima']) -
+                                      _number(d['jumlahBarangJadi']) -
+                                      _number(d['jumlahRusak']) -
+                                      _number(d['jumlahKurang']);
+                                  return DropdownMenuItem(
+                                    value: r.id,
+                                    child: Text(
+                                      '${d['namaBarangSnapshot']} • ${d['warnaKeteranganSnapshot']} • ${d['ukuranSnapshot']} (sisa $left pcs)',
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  );
+                                }).toList(),
+                            onChanged:
+                                (v) => setState(() {
+                                  line.receiptId = v;
+                                  final selected =
+                                      available
+                                          .where((r) => r.id == v)
+                                          .toList();
+                                  if (selected.isNotEmpty) {
+                                    line.warna.text =
+                                        (selected.first
+                                                    .data()['warnaKeteranganSnapshot'] ??
+                                                '')
+                                            .toString();
+                                  } else {
+                                    line.warna.clear();
+                                  }
+                                }),
                           ),
                           TextField(
                             controller: line.warna,
@@ -1319,9 +1351,8 @@ class _SerahDialogState extends State<_SerahDialog> {
             child: const Text('Batal'),
           ),
           FilledButton(
-            onPressed: _saving || available.isEmpty
-                ? null
-                : () => _save(receipts),
+            onPressed:
+                _saving || available.isEmpty ? null : () => _save(receipts),
             child: Text(_saving ? 'Menyimpan...' : 'Simpan Semua'),
           ),
         ],
@@ -1398,33 +1429,34 @@ Future<void> _exportTable(
   required BuildContext context,
 }) async {
   try {
-    final headers = serah
-        ? [
-            'Tanggal',
-            'Nama Barang',
-            'Ukuran',
-            'Diterima',
-            'Layak',
-            'Rijek',
-            'Kurang',
-            'Lebih',
-            'Harga/Pcs',
-            'Ongkos',
-            'Keterangan',
-          ]
-        : [
-            'Tanggal',
-            'Nama Barang',
-            'Ukuran',
-            'Warna',
-            'Diterima',
-            'Barang Jadi',
-            'Rijek',
-            'Kurang',
-            'Sisa Proses',
-            'Status',
-            'Keterangan',
-          ];
+    final headers =
+        serah
+            ? [
+              'Tanggal',
+              'Nama Barang',
+              'Ukuran',
+              'Diterima',
+              'Layak',
+              'Rijek',
+              'Kurang',
+              'Lebih',
+              'Harga/Pcs',
+              'Ongkos',
+              'Keterangan',
+            ]
+            : [
+              'Tanggal',
+              'Nama Barang',
+              'Ukuran',
+              'Warna',
+              'Diterima',
+              'Barang Jadi',
+              'Rijek',
+              'Kurang',
+              'Sisa Proses',
+              'Status',
+              'Keterangan',
+            ];
     final rows = <List<String>>[];
     for (final doc in docs) {
       final d = doc.data();
@@ -1485,22 +1517,26 @@ Future<void> _exportTable(
       doc.addPage(
         pw.MultiPage(
           pageFormat: PdfPageFormat.a4.landscape,
-          build: (_) => [
-            pw.Text(
-              title,
-              style: pw.TextStyle(fontSize: 18, fontWeight: pw.FontWeight.bold),
-            ),
-            pw.SizedBox(height: 12),
-            pw.TableHelper.fromTextArray(
-              headers: headers,
-              data: rows,
-              headerStyle: pw.TextStyle(
-                fontWeight: pw.FontWeight.bold,
-                fontSize: 8,
-              ),
-              cellStyle: const pw.TextStyle(fontSize: 7),
-            ),
-          ],
+          build:
+              (_) => [
+                pw.Text(
+                  title,
+                  style: pw.TextStyle(
+                    fontSize: 18,
+                    fontWeight: pw.FontWeight.bold,
+                  ),
+                ),
+                pw.SizedBox(height: 12),
+                pw.TableHelper.fromTextArray(
+                  headers: headers,
+                  data: rows,
+                  headerStyle: pw.TextStyle(
+                    fontWeight: pw.FontWeight.bold,
+                    fontSize: 8,
+                  ),
+                  cellStyle: const pw.TextStyle(fontSize: 7),
+                ),
+              ],
         ),
       );
       await Printing.layoutPdf(onLayout: (_) => doc.save());
@@ -1512,8 +1548,9 @@ Future<void> _exportTable(
     }
   } catch (e) {
     if (context.mounted) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('Ekspor gagal: $e')));
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Ekspor gagal: $e')));
     }
   }
 }
@@ -1543,9 +1580,10 @@ class _TerimaEditDialogState extends State<_TerimaEditDialog> {
     _note = TextEditingController(text: d['keterangan']?.toString() ?? '');
     _masterId = d['masterBarangId']?.toString();
     _mode = d['warnaModeSnapshot']?.toString() ?? 'satu';
-    _selectedDate = d['tanggal'] is Timestamp
-        ? (d['tanggal'] as Timestamp).toDate()
-        : DateTime.now();
+    _selectedDate =
+        d['tanggal'] is Timestamp
+            ? (d['tanggal'] as Timestamp).toDate()
+            : DateTime.now();
   }
 
   @override
@@ -1609,16 +1647,17 @@ class _TerimaEditDialogState extends State<_TerimaEditDialog> {
                   decoration: const InputDecoration(
                     labelText: 'Barang / ukuran',
                   ),
-                  items: masters
-                      .map(
-                        (m) => DropdownMenuItem(
-                          value: m.id,
-                          child: Text(
-                            '${m.data()['nama']} • ${m.data()['ukuran']}',
-                          ),
-                        ),
-                      )
-                      .toList(),
+                  items:
+                      masters
+                          .map(
+                            (m) => DropdownMenuItem(
+                              value: m.id,
+                              child: Text(
+                                '${m.data()['nama']} • ${m.data()['ukuran']}',
+                              ),
+                            ),
+                          )
+                          .toList(),
                   onChanged: (v) => setState(() => _masterId = v),
                 ),
                 TextField(
@@ -1673,9 +1712,8 @@ class _TerimaEditDialogState extends State<_TerimaEditDialog> {
             child: const Text('Batal'),
           ),
           FilledButton(
-            onPressed: _saving || selected.isEmpty
-                ? null
-                : () => _save(masters),
+            onPressed:
+                _saving || selected.isEmpty ? null : () => _save(masters),
             child: Text(_saving ? 'Menyimpan...' : 'Simpan Koreksi'),
           ),
         ],
@@ -1709,9 +1747,10 @@ class _SerahEditDialogState extends State<_SerahEditDialog> {
     _warna = TextEditingController(
       text: d['warnaKeteranganSnapshot']?.toString() ?? '',
     );
-    _selectedDate = d['tanggal'] is Timestamp
-        ? (d['tanggal'] as Timestamp).toDate()
-        : DateTime.now();
+    _selectedDate =
+        d['tanggal'] is Timestamp
+            ? (d['tanggal'] as Timestamp).toDate()
+            : DateTime.now();
   }
 
   @override
@@ -1724,11 +1763,12 @@ class _SerahEditDialogState extends State<_SerahEditDialog> {
   }
 
   Future<void> _save() async {
-    final values = [
-      _good,
-      _reject,
-      _short,
-    ].map((e) => int.tryParse(e.text) ?? -1).toList();
+    final values =
+        [
+          _good,
+          _reject,
+          _short,
+        ].map((e) => int.tryParse(e.text) ?? -1).toList();
     if (values.any((v) => v < 0) || values.every((v) => v == 0)) {
       _msg('Periksa jumlah barang.');
       return;
@@ -1957,12 +1997,14 @@ int _compareBarangDocs(
   final x = a.data(), y = b.data();
   switch (sort) {
     case _UrutkanBarang.tanggal:
-      final dx = x['tanggal'] is Timestamp
-          ? (x['tanggal'] as Timestamp).toDate()
-          : DateTime(1970);
-      final dy = y['tanggal'] is Timestamp
-          ? (y['tanggal'] as Timestamp).toDate()
-          : DateTime(1970);
+      final dx =
+          x['tanggal'] is Timestamp
+              ? (x['tanggal'] as Timestamp).toDate()
+              : DateTime(1970);
+      final dy =
+          y['tanggal'] is Timestamp
+              ? (y['tanggal'] as Timestamp).toDate()
+              : DateTime(1970);
       return dy.compareTo(dx);
     case _UrutkanBarang.nama:
       return (x['namaBarangSnapshot'] ?? '').toString().toLowerCase().compareTo(
@@ -2000,8 +2042,9 @@ class _ExcelTable extends StatelessWidget {
               headingRowColor: WidgetStatePropertyAll(
                 Theme.of(context).colorScheme.surfaceContainerHighest,
               ),
-              headingTextStyle: Theme.of(context).textTheme.labelLarge
-                  ?.copyWith(fontWeight: FontWeight.bold),
+              headingTextStyle: Theme.of(
+                context,
+              ).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.bold),
               dataRowMinHeight: 30,
               dataRowMaxHeight: 34,
               columnSpacing: 22,

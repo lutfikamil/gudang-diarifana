@@ -1,12 +1,12 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 
 import '../services/firestore_service.dart';
 import '../utils/dokumen_konveksi_pdf.dart';
 
 class BarangKeluarPage extends StatefulWidget {
-  const BarangKeluarPage({super.key});
+  const BarangKeluarPage({super.key, required bool embedded});
 
   @override
   State<BarangKeluarPage> createState() => _BarangKeluarPageState();
@@ -316,12 +316,15 @@ class _BarangKeluarPageState extends State<BarangKeluarPage> {
                                     requestFocusOnTap: true,
                                     expandedInsets: EdgeInsets.zero,
                                     label: const Text('Nama barang'),
-                                    dropdownMenuEntries: opsiNamaBarang
-                                        .map((value) => DropdownMenuEntry(
-                                              value: value,
-                                              label: value,
-                                            ))
-                                        .toList(),
+                                    dropdownMenuEntries:
+                                        opsiNamaBarang
+                                            .map(
+                                              (value) => DropdownMenuEntry(
+                                                value: value,
+                                                label: value,
+                                              ),
+                                            )
+                                            .toList(),
                                   ),
                                   const SizedBox(height: 6),
                                   Row(
@@ -372,12 +375,15 @@ class _BarangKeluarPageState extends State<BarangKeluarPage> {
                                     expandedInsets: EdgeInsets.zero,
                                     label: const Text('Ukuran'),
                                     hintText: 'Contoh: S, M, L, XL',
-                                    dropdownMenuEntries: opsiUkuran
-                                        .map((value) => DropdownMenuEntry(
-                                              value: value,
-                                              label: value,
-                                            ))
-                                        .toList(),
+                                    dropdownMenuEntries:
+                                        opsiUkuran
+                                            .map(
+                                              (value) => DropdownMenuEntry(
+                                                value: value,
+                                                label: value,
+                                              ),
+                                            )
+                                            .toList(),
                                   ),
                                   const SizedBox(height: 6),
                                   TextField(

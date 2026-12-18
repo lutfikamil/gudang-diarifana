@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Applies subtle alternating backgrounds to Excel-like DataTable rows.
 List<DataRow> zebraRows(BuildContext context, List<DataRow> rows) {

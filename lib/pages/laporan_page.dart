@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
@@ -364,8 +364,14 @@ class _LaporanPageState extends State<LaporanPage> {
                                           item['satuan'] ?? '-',
                                           textAlign: TextAlign.center,
                                         ),
-                                        _buildDataCell(item['warna'] ?? '-', textAlign: TextAlign.center),
-                                        _buildDataCell(item['ukuran'] ?? '-', textAlign: TextAlign.center),
+                                        _buildDataCell(
+                                          item['warna'] ?? '-',
+                                          textAlign: TextAlign.center,
+                                        ),
+                                        _buildDataCell(
+                                          item['ukuran'] ?? '-',
+                                          textAlign: TextAlign.center,
+                                        ),
                                         _buildDataCell(
                                           item['user'] ?? '-',
                                           textAlign: TextAlign.center,
@@ -422,8 +428,14 @@ class _LaporanPageState extends State<LaporanPage> {
                                           item['satuan'],
                                           textAlign: TextAlign.center,
                                         ),
-                                        _buildDataCell(item['warna'] ?? '-', textAlign: TextAlign.center),
-                                        _buildDataCell(item['ukuran'] ?? '-', textAlign: TextAlign.center),
+                                        _buildDataCell(
+                                          item['warna'] ?? '-',
+                                          textAlign: TextAlign.center,
+                                        ),
+                                        _buildDataCell(
+                                          item['ukuran'] ?? '-',
+                                          textAlign: TextAlign.center,
+                                        ),
                                         _buildDataCell(
                                           item['user'] ?? '-',
                                           textAlign: TextAlign.center,

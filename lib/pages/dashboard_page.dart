@@ -1,5 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 
 import '../services/auth_service.dart';
@@ -139,8 +139,8 @@ class _DashboardPageState extends State<DashboardPage> {
                   mainAxisSpacing: 12,
                   childAspectRatio: constraints.maxWidth < 600 ? 0.95 : 1.05,
                 ),
-                itemBuilder: (context, index) =>
-                    _menuCard(context, menus[index]),
+                itemBuilder:
+                    (context, index) => _menuCard(context, menus[index]),
               );
             },
           ),
@@ -173,8 +173,7 @@ class _DashboardPageState extends State<DashboardPage> {
                 penyerahanSnapshot.error,
               );
             }
-            if (penyerahanSnapshot.connectionState ==
-                    ConnectionState.waiting &&
+            if (penyerahanSnapshot.connectionState == ConnectionState.waiting &&
                 !penyerahanSnapshot.hasData) {
               return const Center(child: CircularProgressIndicator());
             }
@@ -245,9 +244,12 @@ class _DashboardPageState extends State<DashboardPage> {
       final rijek = data['jumlahRusak'] ?? 0;
       final kurang = data['jumlahKurang'] ?? 0;
       if ([diterima, jadi, rijek, kurang].any((value) => value is! num)) {
-        throw FormatException('Jumlah proses produksi pada ${doc.id} bukan angka.');
+        throw FormatException(
+          'Jumlah proses produksi pada ${doc.id} bukan angka.',
+        );
       }
-      final sisa = (diterima as num).toInt() -
+      final sisa =
+          (diterima as num).toInt() -
           (jadi as num).toInt() -
           (rijek as num).toInt() -
           (kurang as num).toInt();
@@ -284,9 +286,10 @@ class _DashboardPageState extends State<DashboardPage> {
     required Color color,
   }) {
     return SizedBox(
-      width: MediaQuery.sizeOf(context).width < 340
-          ? MediaQuery.sizeOf(context).width - 48
-          : 280,
+      width:
+          MediaQuery.sizeOf(context).width < 340
+              ? MediaQuery.sizeOf(context).width - 48
+              : 280,
       child: Card(
         child: Padding(
           padding: const EdgeInsets.all(16),
@@ -330,20 +333,14 @@ class _DashboardPageState extends State<DashboardPage> {
       child: InkWell(
         borderRadius: BorderRadius.circular(18),
         onTap: () {
-          Navigator.push(
-            context,
-            MaterialPageRoute(builder: (_) => menu.page),
-          );
+          Navigator.push(context, MaterialPageRoute(builder: (_) => menu.page));
         },
         child: Ink(
           decoration: BoxDecoration(
             gradient: LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
-              colors: [
-                menu.color,
-                Color.lerp(menu.color, Colors.black, 0.18)!,
-              ],
+              colors: [menu.color, Color.lerp(menu.color, Colors.black, 0.18)!],
             ),
             borderRadius: BorderRadius.circular(18),
             boxShadow: [

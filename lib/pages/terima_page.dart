@@ -1,14 +1,14 @@
 import 'dart:ui' show PointerDeviceKind;
 
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 
 import '../services/firestore_service.dart';
 import '../utils/dokumen_konveksi_pdf.dart';
 
 class BarangMasukPage extends StatefulWidget {
-  const BarangMasukPage({super.key});
+  const BarangMasukPage({super.key, required bool embedded});
 
   @override
   State<BarangMasukPage> createState() => _BarangMasukPageState();
@@ -588,7 +588,8 @@ class _BarangMasukPageState extends State<BarangMasukPage> {
       );
       try {
         await cetakSuratTerimaKonveksi(
-          nomor: 'ST-${DateFormat('yyyyMMdd-HHmmss-SSS').format(waktuPenerimaan)}',
+          nomor:
+              'ST-${DateFormat('yyyyMMdd-HHmmss-SSS').format(waktuPenerimaan)}',
           konveksi: konveksi,
           namaBarang: namaBarang,
           jumlahDiserahkan: int.tryParse(jumlah) ?? 0,
