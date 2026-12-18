@@ -86,6 +86,31 @@ service cloud.firestore {
       allow read: if hasAppAccess();
       allow create, update, delete: if canWriteInventory();
     }
+    // Data Serah Terima Produksi memakai skema baru terpisah dari transaksi gudang lama.
+    match /master_barang/{document=**} {
+      allow read: if hasAppAccess();
+      allow create, update, delete: if canManage();
+    }
+    match /penerimaan_produksi/{document=**} {
+      allow read: if hasAppAccess();
+      allow create: if canWriteInventory();
+      allow update, delete: if canManage();
+    }
+    match /pengembalian_produksi/{document=**} {
+      allow read: if hasAppAccess();
+      allow create: if canWriteInventory();
+      allow update, delete: if canManage();
+    }
+    match /ongkos/{document=**} {
+      allow read: if hasAppAccess();
+      allow create: if canWriteInventory();
+      allow update, delete: if canManage();
+    }
+    match /batch_serah_terima/{document=**} {
+      allow read: if hasAppAccess();
+      allow write: if canWriteInventory();
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }
