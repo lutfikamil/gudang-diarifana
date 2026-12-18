@@ -93,22 +93,64 @@ class _DashboardPageState extends State<DashboardPage> {
       ),
       body: ListView(
         padding: const EdgeInsets.all(16),
-
         children: [
           _ringkasanPersediaan(),
-          const SizedBox(height: 16),
-          _menu(context, "Stok Barang", BarangPage()),
+          const SizedBox(height: 20),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              // Ponsel: 3 kolom. Laptop/desktop: 6 kolom.
+              final columns = constraints.maxWidth < 600 ? 3 : 6;
+              final menus = <_DashboardMenu>[
+                _DashboardMenu(
+                  title: 'Stok Barang',
+                  icon: Icons.inventory_2_rounded,
+                  color: const Color(0xFF2563EB),
+                  page: BarangPage(),
+                ),
+                if (canAccess(role!, ['admin', 'staff']))
+                  _DashboardMenu(
+                    title: 'Terima Barang',
+                    icon: Icons.move_to_inbox_rounded,
+                    color: const Color(0xFF059669),
+                    page: BarangMasukPage(),
+                  ),
+                if (canAccess(role!, ['admin', 'staff']))
+                  _DashboardMenu(
+                    title: 'Serahkan Barang',
+                    icon: Icons.local_shipping_rounded,
+                    color: const Color(0xFFEA580C),
+                    page: BarangKeluarPage(),
+                  ),
+                if (canAccess(role!, ['admin', 'staff']))
+                  _DashboardMenu(
+                    title: 'Laporan',
+                    icon: Icons.assessment_rounded,
+                    color: const Color(0xFF7C3AED),
+                    page: LaporanPage(),
+                  ),
+                _DashboardMenu(
+                  title: 'Pengaturan',
+                  icon: Icons.settings_rounded,
+                  color: const Color(0xFFDB2777),
+                  page: const PengaturanPage(),
+                ),
+              ];
 
-          if (canAccess(role!, ['admin', 'staff']))
-            _menu(context, "Terima Barang", BarangMasukPage()),
-
-          if (canAccess(role!, ['admin', 'staff']))
-            _menu(context, "Serahkan Barang ke Konveksi", BarangKeluarPage()),
-
-          if (canAccess(role!, ['admin', 'staff']))
-            _menu(context, "Laporan", LaporanPage()),
-
-          _menu(context, "Pengaturan", const PengaturanPage()),
+              return GridView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                itemCount: menus.length,
+                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: columns,
+                  crossAxisSpacing: 12,
+                  mainAxisSpacing: 12,
+                  childAspectRatio: constraints.maxWidth < 600 ? 0.95 : 1.05,
+                ),
+                itemBuilder: (context, index) =>
+                    _menuCard(context, menus[index]),
+              );
+            },
+          ),
         ],
       ),
     );
@@ -290,18 +332,73 @@ class _DashboardPageState extends State<DashboardPage> {
     );
   }
 
-  Widget _menu(BuildContext context, String title, Widget page) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: ElevatedButton(
-        style: ElevatedButton.styleFrom(
-          padding: const EdgeInsets.symmetric(vertical: 14),
-        ),
-        child: Text(title),
-        onPressed: () {
-          Navigator.push(context, MaterialPageRoute(builder: (_) => page));
+  Widget _menuCard(BuildContext context, _DashboardMenu menu) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => menu.page),
+          );
         },
+        child: Ink(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                menu.color,
+                Color.lerp(menu.color, Colors.black, 0.18)!,
+              ],
+            ),
+            borderRadius: BorderRadius.circular(18),
+            boxShadow: [
+              BoxShadow(
+                color: menu.color.withValues(alpha: 0.22),
+                blurRadius: 10,
+                offset: const Offset(0, 5),
+              ),
+            ],
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 12),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(menu.icon, color: Colors.white, size: 30),
+                const SizedBox(height: 10),
+                Text(
+                  menu.title,
+                  textAlign: TextAlign.center,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }
+}
+
+class _DashboardMenu {
+  final String title;
+  final IconData icon;
+  final Color color;
+  final Widget page;
+
+  const _DashboardMenu({
+    required this.title,
+    required this.icon,
+    required this.color,
+    required this.page,
+  });
 }
