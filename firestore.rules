@@ -93,8 +93,9 @@ service cloud.firestore {
     }
     match /penerimaan_produksi/{document=**} {
       allow read: if hasAppAccess();
-      allow create: if canWriteInventory();
-      allow update, delete: if canManage();
+      // Staff perlu mengubah akumulasi jumlah saat mencatat hasil Serah.
+      allow create, update: if canWriteInventory();
+      allow delete: if canManage();
     }
     match /pengembalian_produksi/{document=**} {
       allow read: if hasAppAccess();
