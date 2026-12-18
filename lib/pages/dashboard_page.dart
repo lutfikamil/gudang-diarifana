@@ -5,8 +5,8 @@ import 'package:intl/intl.dart';
 import '../services/auth_service.dart';
 import '../services/firestore_service.dart';
 import 'barang_page.dart';
-import 'terima_page.dart';
-import 'serah_page.dart';
+import 'serah_terima_page.dart';
+import '../services/serah_terima_service.dart';
 import 'laporan_page.dart';
 import 'pengaturan_page.dart';
 import '../auth/login_page.dart';
@@ -21,7 +21,7 @@ class DashboardPage extends StatefulWidget {
 
 class _DashboardPageState extends State<DashboardPage> {
   late final _barangStream = FirestoreService.getBarang();
-  late final _penyerahanStream = FirestoreService.getPenyerahanKonveksi();
+  late final _terimaStream = SerahTerimaService.watchTerima();
   String? role;
 
   @override
@@ -109,17 +109,10 @@ class _DashboardPageState extends State<DashboardPage> {
                 ),
                 if (canAccess(role!, ['admin', 'staff']))
                   _DashboardMenu(
-                    title: 'Terima Barang',
-                    icon: Icons.move_to_inbox_rounded,
+                    title: 'Serah Terima Barang',
+                    icon: Icons.swap_horiz_rounded,
                     color: const Color(0xFF059669),
-                    page: BarangMasukPage(),
-                  ),
-                if (canAccess(role!, ['admin', 'staff']))
-                  _DashboardMenu(
-                    title: 'Serahkan Barang',
-                    icon: Icons.local_shipping_rounded,
-                    color: const Color(0xFFEA580C),
-                    page: BarangKeluarPage(),
+                    page: const SerahTerimaPage(),
                   ),
                 if (canAccess(role!, ['admin', 'staff']))
                   _DashboardMenu(
@@ -172,11 +165,11 @@ class _DashboardPageState extends State<DashboardPage> {
         }
 
         return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-          stream: _penyerahanStream,
+          stream: _terimaStream,
           builder: (context, penyerahanSnapshot) {
             if (penyerahanSnapshot.hasError) {
               return _ringkasanError(
-                'Gagal memuat barang di konveksi',
+                'Gagal memuat proses produksi',
                 penyerahanSnapshot.error,
               );
             }
@@ -190,7 +183,7 @@ class _DashboardPageState extends State<DashboardPage> {
               final totalStok = _totalStokDalamPcs(
                 barangSnapshot.data?.docs ?? [],
               );
-              final totalDiKonveksi = _totalBarangDiKonveksiDalamPcs(
+              final totalDiKonveksi = _totalSisaProduksi(
                 penyerahanSnapshot.data?.docs ?? [],
               );
               final formatter = NumberFormat.decimalPattern('id_ID');
@@ -200,9 +193,9 @@ class _DashboardPageState extends State<DashboardPage> {
                 runSpacing: 12,
                 children: [
                   _ringkasanCard(
-                    title: 'Proses di Konveksi',
+                    title: 'Sisa Proses Produksi',
                     value: '${formatter.format(totalDiKonveksi)} pcs',
-                    subtitle: 'Sisa',
+                    subtitle: 'Belum diserahkan ke gudang',
                     icon: Icons.local_shipping_outlined,
                     color: Colors.deepOrange,
                   ),
@@ -241,27 +234,26 @@ class _DashboardPageState extends State<DashboardPage> {
     return total == total.roundToDouble() ? total.toInt() : total;
   }
 
-  num _totalBarangDiKonveksiDalamPcs(
+  int _totalSisaProduksi(
     List<QueryDocumentSnapshot<Map<String, dynamic>>> docs,
   ) {
-    var total = 0.0;
+    var total = 0;
     for (final doc in docs) {
       final data = doc.data();
-      if (data['status'] == 'selesai' ||
-          data['status'] == 'diterima' ||
-          data['diterimaAt'] is Timestamp) {
-        continue;
+      final diterima = data['jumlahDiterima'] ?? 0;
+      final jadi = data['jumlahBarangJadi'] ?? 0;
+      final rijek = data['jumlahRusak'] ?? 0;
+      final kurang = data['jumlahKurang'] ?? 0;
+      if ([diterima, jadi, rijek, kurang].any((value) => value is! num)) {
+        throw FormatException('Jumlah proses produksi pada ${doc.id} bukan angka.');
       }
-
-      final jumlah = data['jumlah'] ?? 0;
-      final jumlahDiterima = data['jumlahDiterima'] ?? 0;
-      if (jumlah is! num || jumlahDiterima is! num) {
-        throw FormatException('Jumlah penyerahan pada ${doc.id} bukan angka.');
-      }
-      final sisa = (jumlah - jumlahDiterima).clamp(0, jumlah);
-      total += _konversiKePcs(sisa, data['satuan'] ?? 'pcs');
+      final sisa = (diterima as num).toInt() -
+          (jadi as num).toInt() -
+          (rijek as num).toInt() -
+          (kurang as num).toInt();
+      total += sisa > 0 ? sisa : 0;
     }
-    return total == total.roundToDouble() ? total.toInt() : total;
+    return total;
   }
 
   num _konversiKePcs(num jumlah, dynamic satuan) {
