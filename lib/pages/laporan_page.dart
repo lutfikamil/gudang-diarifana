@@ -70,7 +70,6 @@ class _LaporanPageState extends State<LaporanPage> {
             'namaBarang': m['namaBarang'],
             'masuk': m['jumlah'] ?? 0,
             'keluar': 0,
-            'satuan': m['satuan'],
             'konveksi': m['konveksi'] ?? '-',
             'warna': m['warna'] ?? '-',
             'ukuran': m['ukuran'] ?? '-',
@@ -85,7 +84,6 @@ class _LaporanPageState extends State<LaporanPage> {
             'namaBarang': k['namaBarang'],
             'masuk': 0,
             'keluar': k['jumlah'] ?? 0,
-            'satuan': k['satuan'],
             'konveksi': k['konveksi'] ?? '-',
             'warna': k['warna'] ?? '-',
             'ukuran': k['ukuran'] ?? '-',
@@ -174,29 +172,43 @@ class _LaporanPageState extends State<LaporanPage> {
 
   // ================= UI HELPERS =================
   Widget _buildHeaderCell(String text) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
-      child: Text(
-        text,
-        style: const TextStyle(
-          color: Colors.white,
-          fontWeight: FontWeight.bold,
-          fontSize: 13,
+    return SizedBox(
+      height: 34,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8),
+        child: Center(
+          child: Text(
+            text,
+            style: const TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.bold,
+              fontSize: 13,
+            ),
+            textAlign: TextAlign.center,
+          ),
         ),
-        textAlign: TextAlign.center,
       ),
     );
   }
 
   Widget _buildDataCell(String text, {TextAlign textAlign = TextAlign.left}) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
-      child: Text(
-        text,
-        style: const TextStyle(fontSize: 12),
-        textAlign: textAlign,
-        maxLines: 2,
-        overflow: TextOverflow.ellipsis,
+    return SizedBox(
+      height: 32,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8),
+        child: Align(
+          alignment:
+              textAlign == TextAlign.center
+                  ? Alignment.center
+                  : Alignment.centerLeft,
+          child: Text(
+            text,
+            style: const TextStyle(fontSize: 12),
+            textAlign: textAlign,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
       ),
     );
   }
@@ -321,15 +333,14 @@ class _LaporanPageState extends State<LaporanPage> {
                                   2: FlexColumnWidth(1.4),
                                   3: FlexColumnWidth(1.2),
                                   4: FlexColumnWidth(1.2),
-                                  5: FlexColumnWidth(1.2),
+                                  5: FlexColumnWidth(1.3),
                                   6: FlexColumnWidth(1.3),
-                                  7: FlexColumnWidth(1.3),
-                                  8: FlexColumnWidth(1.5),
+                                  7: FlexColumnWidth(1.5),
                                 },
                                 children: [
                                   TableRow(
                                     decoration: BoxDecoration(
-                                      color: Colors.blue.shade700,
+                                      color: const Color(0xFF4B5563),
                                     ),
                                     children:
                                         [
@@ -338,14 +349,20 @@ class _LaporanPageState extends State<LaporanPage> {
                                           'Konveksi',
                                           'Masuk',
                                           'Keluar',
-                                          'Satuan',
                                           'Warna',
                                           'Ukuran',
                                           'User',
                                         ].map(_buildHeaderCell).toList(),
                                   ),
-                                  ...laporan.map((item) {
+                                  ...laporan.asMap().entries.map((entry) {
+                                    final item = entry.value;
                                     return TableRow(
+                                      decoration: BoxDecoration(
+                                        color:
+                                            entry.key.isEven
+                                                ? const Color(0xFFF3F4F6)
+                                                : Colors.white,
+                                      ),
                                       children: [
                                         _buildDataCell(
                                           df.format(item['waktu']),
@@ -358,10 +375,6 @@ class _LaporanPageState extends State<LaporanPage> {
                                         ),
                                         _buildDataCell(
                                           (item['keluar'] ?? 0).toString(),
-                                          textAlign: TextAlign.center,
-                                        ),
-                                        _buildDataCell(
-                                          item['satuan'] ?? '-',
                                           textAlign: TextAlign.center,
                                         ),
                                         _buildDataCell(
@@ -392,13 +405,12 @@ class _LaporanPageState extends State<LaporanPage> {
                                   3: FlexColumnWidth(2),
                                   4: FlexColumnWidth(1.3),
                                   5: FlexColumnWidth(1.3),
-                                  6: FlexColumnWidth(1.3),
-                                  7: FlexColumnWidth(1.5),
+                                  6: FlexColumnWidth(1.5),
                                 },
                                 children: [
                                   TableRow(
                                     decoration: BoxDecoration(
-                                      color: Colors.blue.shade700,
+                                      color: const Color(0xFF4B5563),
                                     ),
                                     children:
                                         [
@@ -406,14 +418,20 @@ class _LaporanPageState extends State<LaporanPage> {
                                           'Nama Barang',
                                           'Konveksi / Penerima',
                                           'Jumlah',
-                                          'Satuan',
                                           'Warna',
                                           'Ukuran',
                                           'User',
                                         ].map(_buildHeaderCell).toList(),
                                   ),
-                                  ...laporan.map((item) {
+                                  ...laporan.asMap().entries.map((entry) {
+                                    final item = entry.value;
                                     return TableRow(
+                                      decoration: BoxDecoration(
+                                        color:
+                                            entry.key.isEven
+                                                ? const Color(0xFFF3F4F6)
+                                                : Colors.white,
+                                      ),
                                       children: [
                                         _buildDataCell(
                                           df.format(item['waktu']),
@@ -422,10 +440,6 @@ class _LaporanPageState extends State<LaporanPage> {
                                         _buildDataCell(item['konveksi'] ?? '-'),
                                         _buildDataCell(
                                           item['jumlah'].toString(),
-                                          textAlign: TextAlign.center,
-                                        ),
-                                        _buildDataCell(
-                                          item['satuan'],
                                           textAlign: TextAlign.center,
                                         ),
                                         _buildDataCell(

@@ -10,7 +10,6 @@ import '../services/serah_terima_service.dart';
 import 'laporan_page.dart';
 import 'pengaturan_page.dart';
 import '../auth/login_page.dart';
-import '../services/firestore_helper.dart';
 import '../utils/role_helper.dart';
 
 class DashboardPage extends StatefulWidget {
@@ -46,6 +45,18 @@ class _DashboardPageState extends State<DashboardPage> {
 
     return Scaffold(
       appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        foregroundColor: Colors.white,
+        elevation: 0,
+        flexibleSpace: Container(
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.centerLeft,
+              end: Alignment.centerRight,
+              colors: [Color(0xFF1D4ED8), Color(0xFF0891B2)],
+            ),
+          ),
+        ),
         title: Row(
           children: [
             const Text('Dashboard'),
@@ -192,9 +203,9 @@ class _DashboardPageState extends State<DashboardPage> {
                 runSpacing: 12,
                 children: [
                   _ringkasanCard(
-                    title: 'Sisa Proses Produksi',
+                    title: 'Sisa Proses',
                     value: '${formatter.format(totalDiKonveksi)} pcs',
-                    subtitle: 'Belum diserahkan ke gudang',
+                    subtitle: 'Di Konveksi',
                     icon: Icons.local_shipping_outlined,
                     color: Colors.deepOrange,
                   ),
@@ -207,8 +218,6 @@ class _DashboardPageState extends State<DashboardPage> {
                   ),
                 ],
               );
-            } on ArgumentError catch (error) {
-              return _ringkasanError('Satuan barang tidak valid', error);
             } on FormatException catch (error) {
               return _ringkasanError('Data jumlah barang tidak valid', error);
             }
@@ -228,7 +237,7 @@ class _DashboardPageState extends State<DashboardPage> {
       if (stok is! num) {
         throw FormatException('Stok pada ${doc.id} bukan angka.');
       }
-      total += _konversiKePcs(stok, data['satuan'] ?? 'pcs');
+      total += stok.toDouble();
     }
     return total == total.roundToDouble() ? total.toInt() : total;
   }
@@ -258,17 +267,6 @@ class _DashboardPageState extends State<DashboardPage> {
     return total;
   }
 
-  num _konversiKePcs(num jumlah, dynamic satuan) {
-    if (satuan is! String) {
-      throw ArgumentError.value(satuan, 'satuan', 'Satuan harus berupa teks.');
-    }
-    return FirestoreHelper.convertQuantity(
-      jumlah,
-      fromUnit: satuan,
-      toUnit: 'pcs',
-    );
-  }
-
   Widget _ringkasanError(String message, Object? error) {
     return Card(
       child: Padding(
@@ -287,9 +285,9 @@ class _DashboardPageState extends State<DashboardPage> {
   }) {
     return SizedBox(
       width:
-          MediaQuery.sizeOf(context).width < 340
-              ? MediaQuery.sizeOf(context).width - 48
-              : 280,
+          MediaQuery.sizeOf(context).width < 300
+              ? MediaQuery.sizeOf(context).width - 40
+              : 200,
       child: Card(
         child: Padding(
           padding: const EdgeInsets.all(16),
@@ -309,7 +307,7 @@ class _DashboardPageState extends State<DashboardPage> {
                     const SizedBox(height: 4),
                     Text(
                       value,
-                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
                         fontWeight: FontWeight.bold,
                       ),
                     ),

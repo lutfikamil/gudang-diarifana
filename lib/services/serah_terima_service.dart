@@ -103,9 +103,8 @@ class SerahTerimaService {
         'ukuranSnapshot': item['ukuran'],
         'jumlahDiterima': qty,
         'warnaModeSnapshot': (item['warnaMode'] ?? 'satu').toString(),
-        'warnaKeteranganSnapshot': (item['warnaKeterangan'] ?? '')
-            .toString()
-            .trim(),
+        'warnaKeteranganSnapshot':
+            (item['warnaKeterangan'] ?? '').toString().trim(),
         'jumlahBarangJadi': 0,
         'jumlahRusak': 0,
         'jumlahKurang': 0,
@@ -276,9 +275,8 @@ class SerahTerimaService {
         final paidQty = good + reject;
         // Jumlah lebih selalu nol karena validasi batas Terima di atas.
         final returnRef = _serah.doc();
-        final savedColor = color.isNotEmpty
-            ? color
-            : (d['warnaKeteranganSnapshot'] ?? '');
+        final savedColor =
+            color.isNotEmpty ? color : (d['warnaKeteranganSnapshot'] ?? '');
 
         tx.set(returnRef, {
           'batchId': 'multi-${returnRef.id}',
@@ -374,8 +372,8 @@ class SerahTerimaService {
         );
       }
       final note = keteranganSelisih.trim();
-      final tariff = (receipt['tarifOngkosPerPcsSnapshot'] as num? ?? 0)
-          .toInt();
+      final tariff =
+          (receipt['tarifOngkosPerPcsSnapshot'] as num? ?? 0).toInt();
       final enteredColor = warnaKeterangan.trim();
       final existingColor =
           (old['warnaKeteranganSnapshot'] ??
@@ -385,9 +383,8 @@ class SerahTerimaService {
               .trim();
       final color = enteredColor.isNotEmpty ? enteredColor : existingColor;
       final paidQty = jumlahBarangJadi + jumlahRusak;
-      final diff = total > remainingWithoutThis
-          ? total - remainingWithoutThis
-          : 0;
+      final diff =
+          total > remainingWithoutThis ? total - remainingWithoutThis : 0;
       tx.update(receiptRef, {
         if ((receipt['warnaKeteranganSnapshot'] ?? '')
                 .toString()

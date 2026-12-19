@@ -4,14 +4,12 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import '../services/firestore_service.dart';
 
 class BarangDialogHelper {
-  static const List<String> daftarSatuan = ['pcs', 'kodi'];
   static const String kategoriDefault = 'Celana';
 
   static Future<void> showTambahBarangDialog(BuildContext context) async {
     final namaController = TextEditingController();
     final namaBarangController = TextEditingController();
     final stokController = TextEditingController();
-    var satuan = 'pcs';
     String? selectedKategori = kategoriDefault;
 
     try {
@@ -45,24 +43,6 @@ class BarangDialogHelper {
                         decoration: const InputDecoration(labelText: "Jumlah"),
                       ),
                       const SizedBox(height: 8),
-                      DropdownButtonFormField<String>(
-                        initialValue: satuan,
-                        items:
-                            daftarSatuan
-                                .map(
-                                  (item) => DropdownMenuItem(
-                                    value: item,
-                                    child: Text(item),
-                                  ),
-                                )
-                                .toList(),
-                        onChanged: (value) {
-                          if (value != null) {
-                            setDialogState(() => satuan = value);
-                          }
-                        },
-                        decoration: const InputDecoration(labelText: "Satuan"),
-                      ),
                       const SizedBox(height: 8),
                       StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
                         stream: FirestoreService.getKategoriBarang(),
@@ -147,7 +127,6 @@ class BarangDialogHelper {
                             nama: namaController.text.trim(),
                             namaBarang: namaBarang,
                             stok: stok,
-                            satuan: satuan,
                             kategori: selectedKategori!,
                           );
 

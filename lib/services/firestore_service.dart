@@ -27,32 +27,40 @@ class FirestoreService {
 
   /// Daftar pilihan nama barang dan ukuran yang pernah digunakan.
   static Future<List<String>> getOpsiPenyerahan(String jenis) async {
-    final snapshot = await FirestoreHelper.collection('opsi_penyerahan')
-        .where('jenis', isEqualTo: jenis)
-        .get();
-    final values = snapshot.docs
-        .map((doc) => (doc.data()['nilai'] ?? '').toString().trim())
-        .where((value) => value.isNotEmpty)
-        .toSet()
-        .toList()
-      ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
+    final snapshot =
+        await FirestoreHelper.collection(
+          'opsi_penyerahan',
+        ).where('jenis', isEqualTo: jenis).get();
+    final values =
+        snapshot.docs
+            .map((doc) => (doc.data()['nilai'] ?? '').toString().trim())
+            .where((value) => value.isNotEmpty)
+            .toSet()
+            .toList()
+          ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
 
     // Saat pertama digunakan, isi pilihan dari riwayat penyerahan sebelumnya.
     if (values.isEmpty) {
       final handovers = await FirestoreHelper.collection('barang_keluar').get();
-      final legacyValues = handovers.docs
-          .map((doc) {
-            final data = doc.data();
-            return jenis == 'nama_barang'
-                ? (data['nama_barang'] ?? data['namaBarang'] ?? '').toString().trim()
-                : (data['ukuran'] ?? '').toString().trim();
-          })
-          .where((value) => value.isNotEmpty)
-          .toSet();
+      final legacyValues =
+          handovers.docs
+              .map((doc) {
+                final data = doc.data();
+                return jenis == 'nama_barang'
+                    ? (data['nama_barang'] ?? data['namaBarang'] ?? '')
+                        .toString()
+                        .trim()
+                    : (data['ukuran'] ?? '').toString().trim();
+              })
+              .where((value) => value.isNotEmpty)
+              .toSet();
       if (legacyValues.isNotEmpty) {
         final batch = FirebaseFirestore.instance.batch();
         for (final value in legacyValues) {
-          final id = sha256.convert(utf8.encode('$jenis|${value.toLowerCase()}')).toString();
+          final id =
+              sha256
+                  .convert(utf8.encode('$jenis|${value.toLowerCase()}'))
+                  .toString();
           batch.set(FirestoreHelper.doc('opsi_penyerahan', id), {
             'jenis': jenis,
             'nilai': value,
@@ -75,7 +83,8 @@ class FirestoreService {
   }) async {
     final value = nilai.trim();
     if (value.isEmpty) return;
-    final id = sha256.convert(utf8.encode('$jenis|${value.toLowerCase()}')).toString();
+    final id =
+        sha256.convert(utf8.encode('$jenis|${value.toLowerCase()}')).toString();
     await FirestoreHelper.doc('opsi_penyerahan', id).set({
       'jenis': jenis,
       'nilai': value,
@@ -83,6 +92,7 @@ class FirestoreService {
       'updatedAt': FieldValue.serverTimestamp(),
     }, SetOptions(merge: true));
   }
+
   static Stream<QuerySnapshot<Map<String, dynamic>>> getKategoriBarang() {
     return FirestoreHelper.collection(
       'kategori_barang',
@@ -113,7 +123,6 @@ class FirestoreService {
     required String nama,
     required String namaBarang,
     required int stok,
-    required String satuan,
     required String kategori,
   }) async {
     if (namaBarang.trim().isEmpty) {
@@ -127,7 +136,6 @@ class FirestoreService {
       'nama': nama.trim(),
       'nama_barang': namaBarang.trim(),
       'stok': stok,
-      'satuan': satuan,
       'kategori':
           kategori.trim().isEmpty ? kategoriBarangDefault : kategori.trim(),
       'createdAt': Timestamp.now(),
@@ -139,7 +147,6 @@ class FirestoreService {
     required String nama,
     required String namaBarang,
     required int stok,
-    required String satuan,
     required String kategori,
     required String warna,
     required String ukuran,
@@ -156,7 +163,6 @@ class FirestoreService {
       'nama': nama.trim(),
       'nama_barang': namaBarang.trim(),
       'stok': stok,
-      'satuan': satuan.trim(),
       'kategori': kategori.trim(),
       'warna': warna.trim(),
       'ukuran': ukuran.trim(),
@@ -216,7 +222,6 @@ class FirestoreService {
     required String barangId,
     required int jumlah,
     required String namaBarang,
-    required String satuan,
     required String keterangan,
     required DateTime waktu,
   }) async {
@@ -226,15 +231,9 @@ class FirestoreService {
     await FirebaseFirestore.instance.runTransaction((tx) async {
       final snap = await tx.get(barangRef);
       if (!snap.exists) throw Exception('Barang tidak ditemukan');
-      final jumlahDalamSatuanBarang = FirestoreHelper.convertQuantity(
-        jumlah,
-        fromUnit: satuan,
-        toUnit: snap.data()?['satuan'] ?? 'pcs',
-      );
-
       // Update stok SAJA
       tx.update(barangRef, {
-        'stok': FieldValue.increment(jumlahDalamSatuanBarang),
+        'stok': FieldValue.increment(jumlah),
         'updatedAt': FieldValue.serverTimestamp(),
       });
 
@@ -243,7 +242,6 @@ class FirestoreService {
         'barangId': barangId,
         'nama_barang': namaBarang,
         'jumlah': jumlah,
-        'satuan': satuan,
         'keterangan': keterangan,
         'uid': user.uid,
         'email': user.email,
@@ -284,7 +282,6 @@ class FirestoreService {
     final handover = handoverSnapshot.data()!;
     final namaBarang = (handover['nama_barang'] ?? '').toString().trim();
     final jumlah = handover['jumlah'];
-    final satuan = (handover['satuan'] ?? 'pcs').toString();
     final ukuran = (handover['ukuran'] ?? '').toString().trim();
     if (namaBarang.isEmpty || jumlah is! num || jumlah <= 0) {
       throw Exception('Data nama barang atau jumlah penyerahan tidak valid');
@@ -387,7 +384,6 @@ class FirestoreService {
         'barangId': targetBarangRef.id,
         'nama_barang': namaBarang,
         'jumlah': jumlahDiterima,
-        'satuan': satuan,
         'warna': warna.trim(),
         'ukuran': ukuran,
         'kategori': kategori,
@@ -395,7 +391,6 @@ class FirestoreService {
         'penyerahanId': penyerahanId,
         'bahanDiserahkan': namaBarang,
         'jumlahBahanDiserahkan': jumlah,
-        'satuanBahanDiserahkan': satuan,
         'konveksi': currentHandover['konveksi'] ?? '-',
         'uid': user.uid,
         'email': user.email,
@@ -409,7 +404,6 @@ class FirestoreService {
           'nama': currentHandover['konveksi'] ?? '',
           'nama_barang': namaBarang,
           'stok': jumlahDiterima,
-          'satuan': satuan,
           'warna': warna.trim(),
           'ukuran': ukuran,
           'kategori': kategori,
@@ -417,7 +411,6 @@ class FirestoreService {
         });
       } else {
         final existing = barangSnap.data()!;
-        final satuanStok = (existing['satuan'] as String?) ?? 'pcs';
         num stokGabungan = 0;
         for (final variantSnapshot in variantSnapshots) {
           if (!variantSnapshot.exists) continue;
@@ -428,19 +421,10 @@ class FirestoreService {
               'Stok pada barang ${variantSnapshot.id} tidak valid.',
             );
           }
-          stokGabungan += FirestoreHelper.convertQuantity(
-            stokVarian,
-            fromUnit: (variantData['satuan'] as String?) ?? 'pcs',
-            toUnit: satuanStok,
-          );
+          stokGabungan += stokVarian;
         }
-        final jumlahDalamSatuanBarang = FirestoreHelper.convertQuantity(
-          jumlahDiterima,
-          fromUnit: satuan,
-          toUnit: satuanStok,
-        );
         tx.update(targetBarangRef, {
-          'stok': stokGabungan + jumlahDalamSatuanBarang,
+          'stok': stokGabungan + jumlahDiterima,
           'nama_barang': namaBarang,
           'warna': warna.trim(),
           'ukuran': ukuran,
@@ -463,7 +447,6 @@ class FirestoreService {
         if (selesai) 'diterimaAt': Timestamp.fromDate(waktu),
         'lastDiterimaAt': Timestamp.fromDate(waktu),
         'jumlahDiterima': totalDiterima,
-        'satuanDiterima': satuan,
       });
     });
   }
@@ -528,11 +511,10 @@ class FirestoreService {
 
         final nama = row[0]?.value?.toString().trim();
         final stok = int.tryParse(row[1]?.value?.toString() ?? '');
-        final satuan = row[2]?.value?.toString() ?? 'pcs';
         final kategori =
-            row.length > 3 &&
-                    row[3]?.value?.toString().trim().isNotEmpty == true
-                ? row[3]!.value.toString().trim()
+            row.length > 2 &&
+                    row[2]?.value?.toString().trim().isNotEmpty == true
+                ? row[2]!.value.toString().trim()
                 : kategoriBarangDefault;
 
         if (nama == null || nama.isEmpty || stok == null || stok < 0) {
@@ -545,7 +527,6 @@ class FirestoreService {
           batch.update(existing[key]!.reference, {
             'nama_barang': nama,
             'stok': stok,
-            'satuan': satuan,
             'kategori': kategori,
             'updatedAt': FieldValue.serverTimestamp(),
           });
@@ -553,7 +534,6 @@ class FirestoreService {
           batch.set(barangCol.doc(), {
             'nama_barang': nama,
             'stok': stok,
-            'satuan': satuan,
             'kategori': kategori,
             'createdAt': FieldValue.serverTimestamp(),
           });
@@ -586,7 +566,6 @@ class FirestoreService {
     required String penyerahanId,
     required String namaBarang,
     required int jumlah,
-    required String satuan,
     required String konveksi,
     required String ukuran,
     String keterangan = '',
@@ -620,7 +599,6 @@ class FirestoreService {
           {
             'nama_barang': data['nama_barang'] ?? data['namaBarang'] ?? '',
             'jumlah': data['jumlah'] ?? 0,
-            'satuan': data['satuan'] ?? 'pcs',
             'konveksi': data['konveksi'] ?? '',
             'ukuran': data['ukuran'] ?? '',
             'keterangan': data['keterangan'] ?? '',
@@ -630,7 +608,6 @@ class FirestoreService {
         ]),
         'nama_barang': namaBarang.trim(),
         'jumlah': jumlah,
-        'satuan': satuan,
         'konveksi': konveksi.trim(),
         'ukuran': ukuran.trim(),
         'keterangan': keterangan.trim(),
@@ -667,7 +644,6 @@ class FirestoreService {
     for (final item in items) {
       final namaBarang = (item['namaBarang'] ?? '').toString().trim();
       final jumlah = item['jumlah'];
-      final satuan = (item['satuan'] ?? 'pcs').toString();
       final ukuran = (item['ukuran'] ?? '').toString().trim();
       if (namaBarang.isEmpty ||
           jumlah is! int ||
@@ -684,7 +660,6 @@ class FirestoreService {
         'nomorPenyerahan': nomorPenyerahan,
         'nama_barang': namaBarang,
         'jumlah': jumlah,
-        'satuan': satuan,
         'konveksi': konveksi.trim(),
         'ukuran': ukuran,
         'keterangan': (item['keterangan'] ?? '').toString().trim(),
@@ -704,7 +679,6 @@ class FirestoreService {
     String? barangId,
     required String namaBarang,
     required int jumlah,
-    required String satuan,
     required String konveksi,
     required String ukuran,
     String keterangan = '',
@@ -738,7 +712,6 @@ class FirestoreService {
         if (barangId != null) 'barangId': barangId,
         'nama_barang': namaBarang,
         'jumlah': jumlah,
-        'satuan': satuan,
         'konveksi': konveksi.trim(),
         'ukuran': ukuran.trim(),
         'keterangan': keterangan.trim(),

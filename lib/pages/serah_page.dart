@@ -14,7 +14,6 @@ class BarangKeluarPage extends StatefulWidget {
 
 class _BarangKeluarPageState extends State<BarangKeluarPage> {
   final TextEditingController konveksiCtrl = TextEditingController();
-  final List<String> daftarSatuan = ['pcs', 'kodi'];
 
   @override
   void dispose() {
@@ -69,7 +68,7 @@ class _BarangKeluarPageState extends State<BarangKeluarPage> {
                   },
                   children: [
                     TableRow(
-                      decoration: BoxDecoration(color: Colors.blue.shade700),
+                      decoration: const BoxDecoration(color: Color(0xFF4B5563)),
                       children: [
                         _header('No'),
                         _header('Nomor Penyerahan'),
@@ -95,14 +94,15 @@ class _BarangKeluarPageState extends State<BarangKeluarPage> {
                           (data['nama_barang'] ?? data['namaBarang'] ?? '-')
                               .toString();
                       final jumlah = (data['jumlah'] ?? 0).toString();
-                      final satuan = (data['satuan'] ?? 'pcs').toString();
                       final ukuran = (data['ukuran'] ?? '-').toString();
                       final keterangan = (data['keterangan'] ?? '-').toString();
 
                       return TableRow(
                         decoration: BoxDecoration(
                           color:
-                              index.isEven ? Colors.grey.shade50 : Colors.white,
+                              index.isEven
+                                  ? const Color(0xFFF3F4F6)
+                                  : Colors.white,
                         ),
                         children: [
                           _cell('${index + 1}', center: true),
@@ -110,7 +110,7 @@ class _BarangKeluarPageState extends State<BarangKeluarPage> {
                           _cell(tanggal, center: true),
                           _cell(konveksi),
                           _cell(nama),
-                          _cell('$jumlah $satuan', center: true),
+                          _cell('$jumlah pcs', center: true),
                           _cell(ukuran, center: true),
                           _cell(keterangan),
                           Padding(
@@ -125,7 +125,6 @@ class _BarangKeluarPageState extends State<BarangKeluarPage> {
                                     konveksi: konveksi,
                                     namaBarang: nama,
                                     jumlah: jumlah,
-                                    satuan: satuan,
                                     ukuran: ukuran,
                                     keterangan: keterangan,
                                     waktuLama:
@@ -163,27 +162,38 @@ class _BarangKeluarPageState extends State<BarangKeluarPage> {
     return '${p(tanggal.day)}/${p(tanggal.month)}/${tanggal.year} ${p(tanggal.hour)}:${p(tanggal.minute)}';
   }
 
-  Widget _header(String value) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 12),
-    child: Text(
-      value,
-      style: const TextStyle(
-        color: Colors.white,
-        fontWeight: FontWeight.bold,
-        fontSize: 12,
+  Widget _header(String value) => SizedBox(
+    height: 34,
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 7),
+      child: Center(
+        child: Text(
+          value,
+          style: const TextStyle(
+            color: Colors.white,
+            fontWeight: FontWeight.bold,
+            fontSize: 12,
+          ),
+          textAlign: TextAlign.center,
+        ),
       ),
-      textAlign: TextAlign.center,
     ),
   );
 
-  Widget _cell(String value, {bool center = false}) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 10),
-    child: Text(
-      value,
-      style: const TextStyle(fontSize: 12),
-      textAlign: center ? TextAlign.center : TextAlign.left,
-      maxLines: 2,
-      overflow: TextOverflow.ellipsis,
+  Widget _cell(String value, {bool center = false}) => SizedBox(
+    height: 32,
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 7),
+      child: Align(
+        alignment: center ? Alignment.center : Alignment.centerLeft,
+        child: Text(
+          value,
+          style: const TextStyle(fontSize: 12),
+          textAlign: center ? TextAlign.center : TextAlign.left,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+        ),
+      ),
     ),
   );
 
@@ -193,7 +203,6 @@ class _BarangKeluarPageState extends State<BarangKeluarPage> {
     String konveksi = '',
     String namaBarang = '',
     String jumlah = '',
-    String satuan = 'pcs',
     String ukuran = '',
     String keterangan = '',
     DateTime? waktuLama,
@@ -213,7 +222,6 @@ class _BarangKeluarPageState extends State<BarangKeluarPage> {
       _ItemPenyerahanForm(
         nama: namaBarang == '-' ? '' : namaBarang,
         jumlah: jumlah,
-        satuan: daftarSatuan.contains(satuan) ? satuan : 'pcs',
         ukuran: ukuran == '-' ? '' : ukuran,
         keterangan: keterangan == '-' ? '' : keterangan,
       ),
@@ -340,30 +348,6 @@ class _BarangKeluarPageState extends State<BarangKeluarPage> {
                                         ),
                                       ),
                                       const SizedBox(width: 10),
-                                      Expanded(
-                                        child: DropdownButtonFormField<String>(
-                                          initialValue: item.satuan,
-                                          items:
-                                              daftarSatuan
-                                                  .map(
-                                                    (v) => DropdownMenuItem(
-                                                      value: v,
-                                                      child: Text(v),
-                                                    ),
-                                                  )
-                                                  .toList(),
-                                          onChanged: (v) {
-                                            if (v != null) {
-                                              setDialogState(
-                                                () => item.satuan = v,
-                                              );
-                                            }
-                                          },
-                                          decoration: const InputDecoration(
-                                            labelText: 'Satuan',
-                                          ),
-                                        ),
-                                      ),
                                     ],
                                   ),
                                   const SizedBox(height: 6),
@@ -451,7 +435,6 @@ class _BarangKeluarPageState extends State<BarangKeluarPage> {
                           dataItems.add({
                             'namaBarang': nama,
                             'jumlah': qty,
-                            'satuan': item.satuan,
                             'ukuran': size,
                             'keterangan': item.keteranganCtrl.text.trim(),
                           });
@@ -465,7 +448,6 @@ class _BarangKeluarPageState extends State<BarangKeluarPage> {
                               penyerahanId: penyerahanId,
                               namaBarang: item['namaBarang'] as String,
                               jumlah: item['jumlah'] as int,
-                              satuan: item['satuan'] as String,
                               konveksi: namaKonveksi,
                               ukuran: item['ukuran'] as String,
                               keterangan: item['keterangan'] as String,
@@ -477,14 +459,12 @@ class _BarangKeluarPageState extends State<BarangKeluarPage> {
                                 konveksiLama: konveksi,
                                 namaBarangLama: namaBarang,
                                 jumlahLama: int.tryParse(jumlah) ?? 0,
-                                satuanLama: satuan,
                                 ukuranLama: ukuran,
                                 keteranganLama: keterangan,
                                 waktuLama: waktuLama ?? waktuRevisi,
                                 konveksiBaru: namaKonveksi,
                                 namaBarangBaru: item['namaBarang'] as String,
                                 jumlahBaru: item['jumlah'] as int,
-                                satuanBaru: item['satuan'] as String,
                                 ukuranBaru: item['ukuran'] as String,
                                 keteranganBaru: item['keterangan'] as String,
                                 waktuRevisi: waktuRevisi,
@@ -571,7 +551,6 @@ class _ItemPenyerahanForm {
   _ItemPenyerahanForm({
     String nama = '',
     String jumlah = '',
-    this.satuan = 'pcs',
     String ukuran = '',
     String keterangan = '',
   }) {
@@ -585,7 +564,6 @@ class _ItemPenyerahanForm {
   final jumlahCtrl = TextEditingController();
   final ukuranCtrl = TextEditingController();
   final keteranganCtrl = TextEditingController();
-  String satuan;
 
   void dispose() {
     namaCtrl.dispose();

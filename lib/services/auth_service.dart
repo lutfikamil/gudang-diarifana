@@ -27,7 +27,10 @@ class AuthService {
     return credential;
   }
 
-  static Future<void> login({required String email, required String password}) async {
+  static Future<void> login({
+    required String email,
+    required String password,
+  }) async {
     await _auth.signInWithEmailAndPassword(email: email, password: password);
     await _loadUserSession();
   }
@@ -39,7 +42,9 @@ class AuthService {
     } catch (error) {
       final message = error.toString();
       if (!message.contains('Akun ini sudah dinonaktifkan') &&
-          !message.contains('Pendaftaran Anda masih menunggu persetujuan admin') &&
+          !message.contains(
+            'Pendaftaran Anda masih menunggu persetujuan admin',
+          ) &&
           !message.contains('Pendaftaran Anda ditolak oleh admin') &&
           !message.contains('Profil pengguna tidak ditemukan')) {
         rethrow;
@@ -55,7 +60,9 @@ class AuthService {
     } catch (error) {
       final message = error.toString();
       if (message.contains('Akun ini sudah dinonaktifkan') ||
-          message.contains('Pendaftaran Anda masih menunggu persetujuan admin') ||
+          message.contains(
+            'Pendaftaran Anda masih menunggu persetujuan admin',
+          ) ||
           message.contains('Pendaftaran Anda ditolak oleh admin') ||
           message.contains('Profil pengguna tidak ditemukan')) {
         await _auth.signOut();
@@ -92,7 +99,9 @@ class AuthService {
           throw Exception('Pendaftaran Anda masih menunggu persetujuan admin.');
         }
         if (status == 'rejected') {
-          throw Exception('Pendaftaran Anda ditolak oleh admin. Hubungi admin untuk informasi lebih lanjut.');
+          throw Exception(
+            'Pendaftaran Anda ditolak oleh admin. Hubungi admin untuk informasi lebih lanjut.',
+          );
         }
         if (profile.data()?['active'] == false) {
           throw Exception('Akun ini sudah dinonaktifkan');

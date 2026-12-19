@@ -108,14 +108,15 @@ class _BarangMasukPageState extends State<BarangMasukPage> {
                       3: FlexColumnWidth(1.5),
                       4: FlexColumnWidth(1),
                       5: FlexColumnWidth(1),
-                      6: FlexColumnWidth(1),
-                      7: FlexColumnWidth(1.2),
-                      8: FlexColumnWidth(2.5),
-                      9: FlexColumnWidth(1),
+                      6: FlexColumnWidth(1.2),
+                      7: FlexColumnWidth(2.5),
+                      8: FlexColumnWidth(1),
                     },
                     children: [
                       TableRow(
-                        decoration: BoxDecoration(color: Colors.blue.shade700),
+                        decoration: const BoxDecoration(
+                          color: Color(0xFF4B5563),
+                        ),
                         children:
                             [
                               'No',
@@ -124,7 +125,6 @@ class _BarangMasukPageState extends State<BarangMasukPage> {
                               'Nama Barang',
                               'Jumlah',
                               'Sisa',
-                              'Satuan',
                               'Tanggal Ambil',
                               'Keterangan',
                               'Aksi',
@@ -152,8 +152,6 @@ class _BarangMasukPageState extends State<BarangMasukPage> {
                             (totalDiserahkan - totalDiterima)
                                 .clamp(0, totalDiserahkan)
                                 .toString();
-                        final satuanBarang =
-                            (data['satuan'] ?? 'pcs').toString();
                         final ukuran = (data['ukuran'] ?? '-').toString();
                         final sudahDiterima =
                             data['status'] == 'selesai' ||
@@ -176,7 +174,7 @@ class _BarangMasukPageState extends State<BarangMasukPage> {
                           decoration: BoxDecoration(
                             color:
                                 index.isEven
-                                    ? Colors.grey.shade50
+                                    ? const Color(0xFFF3F4F6)
                                     : Colors.white,
                           ),
                           children: [
@@ -189,10 +187,6 @@ class _BarangMasukPageState extends State<BarangMasukPage> {
                             _buildDataCell(namaBarang),
                             _buildDataCell(jumlah, textAlign: TextAlign.center),
                             _buildDataCell(sisa, textAlign: TextAlign.center),
-                            _buildDataCell(
-                              satuanBarang,
-                              textAlign: TextAlign.center,
-                            ),
                             _buildDataCell(
                               tanggalAmbil,
                               textAlign: TextAlign.center,
@@ -227,7 +221,6 @@ class _BarangMasukPageState extends State<BarangMasukPage> {
                                           ukuran: ukuran,
                                           konveksi: konveksi,
                                           jumlah: jumlah,
-                                          satuanBarang: satuanBarang,
                                           jumlahDiterima: jumlahDiterima,
                                         ),
                                 icon: Icon(
@@ -319,11 +312,12 @@ class _BarangMasukPageState extends State<BarangMasukPage> {
                       6: FlexColumnWidth(1),
                       7: FlexColumnWidth(1),
                       8: FlexColumnWidth(2),
-                      9: FlexColumnWidth(2),
                     },
                     children: [
                       TableRow(
-                        decoration: BoxDecoration(color: Colors.green.shade700),
+                        decoration: const BoxDecoration(
+                          color: Color(0xFF4B5563),
+                        ),
                         children:
                             [
                               'No',
@@ -333,7 +327,6 @@ class _BarangMasukPageState extends State<BarangMasukPage> {
                               'Tanggal Ambil / Terima',
                               'Diserahkan',
                               'Diterima',
-                              'Satuan',
                               'Keterangan Penyerahan',
                               'Keterangan Penerimaan',
                             ].map(_buildHeaderCell).toList(),
@@ -352,7 +345,6 @@ class _BarangMasukPageState extends State<BarangMasukPage> {
                         final jumlah = (data['jumlah'] ?? 0).toString();
                         final jumlahDiterima =
                             (data['jumlahDiterima'] ?? 0).toString();
-                        final satuan = (data['satuan'] ?? 'pcs').toString();
                         final waktu =
                             data['lastDiterimaAt'] ??
                             data['diterimaAt'] ??
@@ -372,7 +364,7 @@ class _BarangMasukPageState extends State<BarangMasukPage> {
                           decoration: BoxDecoration(
                             color:
                                 index.isEven
-                                    ? Colors.grey.shade50
+                                    ? const Color(0xFFF3F4F6)
                                     : Colors.white,
                           ),
                           children: [
@@ -392,7 +384,6 @@ class _BarangMasukPageState extends State<BarangMasukPage> {
                               jumlahDiterima,
                               textAlign: TextAlign.center,
                             ),
-                            _buildDataCell(satuan, textAlign: TextAlign.center),
                             _buildDataCell(
                               keteranganPenyerahan.isEmpty
                                   ? '-'
@@ -418,29 +409,43 @@ class _BarangMasukPageState extends State<BarangMasukPage> {
   }
 
   Widget _buildHeaderCell(String text) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
-      child: Text(
-        text,
-        style: const TextStyle(
-          color: Colors.white,
-          fontWeight: FontWeight.bold,
-          fontSize: 13,
+    return SizedBox(
+      height: 34,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8),
+        child: Center(
+          child: Text(
+            text,
+            style: const TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.bold,
+              fontSize: 13,
+            ),
+            textAlign: TextAlign.center,
+          ),
         ),
-        textAlign: TextAlign.center,
       ),
     );
   }
 
   Widget _buildDataCell(String text, {TextAlign textAlign = TextAlign.left}) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
-      child: Text(
-        text,
-        style: const TextStyle(fontSize: 12),
-        textAlign: textAlign,
-        maxLines: 2,
-        overflow: TextOverflow.ellipsis,
+    return SizedBox(
+      height: 32,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8),
+        child: Align(
+          alignment:
+              textAlign == TextAlign.center
+                  ? Alignment.center
+                  : Alignment.centerLeft,
+          child: Text(
+            text,
+            style: const TextStyle(fontSize: 12),
+            textAlign: textAlign,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
       ),
     );
   }
@@ -451,7 +456,6 @@ class _BarangMasukPageState extends State<BarangMasukPage> {
     required String ukuran,
     required String konveksi,
     required String jumlah,
-    required String satuanBarang,
     required String jumlahDiterima,
   }) async {
     final totalDiserahkan = int.tryParse(jumlah) ?? 0;
@@ -486,15 +490,15 @@ class _BarangMasukPageState extends State<BarangMasukPage> {
                           'Konveksi: $konveksi\n'
                           'Nama barang: $namaBarang\n'
                           'Ukuran: $ukuran\n'
-                          'Jumlah diserahkan: $jumlah $satuanBarang\n'
-                          'Sudah diterima: $jumlahDiterima $satuanBarang',
+                          'Jumlah diserahkan: $jumlah pcs\n'
+                          'Sudah diterima: $jumlahDiterima pcs',
                         ),
                         const SizedBox(height: 16),
                         TextField(
                           controller: jumlahController,
                           keyboardType: TextInputType.number,
                           decoration: InputDecoration(
-                            labelText: 'Jumlah yang diterima ($satuanBarang)',
+                            labelText: 'Jumlah yang diterima (pcs)',
                             helperText:
                                 'Boleh berbeda dari jumlah yang diserahkan.',
                           ),
@@ -594,7 +598,6 @@ class _BarangMasukPageState extends State<BarangMasukPage> {
           namaBarang: namaBarang,
           jumlahDiserahkan: int.tryParse(jumlah) ?? 0,
           jumlahDiterima: penerimaan.jumlah,
-          satuan: satuanBarang,
           warna: penerimaan.warna,
           ukuran: ukuran,
           keterangan: penerimaan.keterangan,

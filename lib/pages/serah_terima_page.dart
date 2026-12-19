@@ -764,7 +764,7 @@ class _MasterList extends StatelessWidget {
             DataColumn(label: Text('Status')),
             DataColumn(label: Text('Aksi')),
           ],
-          rows: [
+          rows: zebraRows(context, [
             for (var i = 0; i < docs.length; i++)
               (() {
                 final doc = docs[i];
@@ -815,7 +815,7 @@ class _MasterList extends StatelessWidget {
                   ],
                 );
               })(),
-          ],
+          ]),
         );
       },
     );
@@ -1501,8 +1501,36 @@ Future<void> _exportTable(
       final book = xls.Excel.createExcel();
       final sheet = book['Data'];
       sheet.appendRow(headers.map((v) => xls.TextCellValue(v)).toList());
-      for (final row in rows) {
+      final headerStyle = xls.CellStyle(
+        bold: true,
+        fontColorHex: xls.ExcelColor.white,
+        backgroundColorHex: xls.ExcelColor.fromHexString('FF4B5563'),
+      );
+      final zebraStyle = xls.CellStyle(
+        backgroundColorHex: xls.ExcelColor.fromHexString('FFF3F4F6'),
+      );
+      for (var column = 0; column < headers.length; column++) {
+        sheet
+            .cell(
+              xls.CellIndex.indexByColumnRow(columnIndex: column, rowIndex: 0),
+            )
+            .cellStyle = headerStyle;
+      }
+      for (var rowIndex = 0; rowIndex < rows.length; rowIndex++) {
+        final row = rows[rowIndex];
         sheet.appendRow(row.map((v) => xls.TextCellValue(v)).toList());
+        if (rowIndex.isEven) {
+          for (var column = 0; column < headers.length; column++) {
+            sheet
+                .cell(
+                  xls.CellIndex.indexByColumnRow(
+                    columnIndex: column,
+                    rowIndex: rowIndex + 1,
+                  ),
+                )
+                .cellStyle = zebraStyle;
+          }
+        }
       }
       final bytes = book.encode();
       if (bytes == null) throw StateError('Gagal membuat file Excel.');
@@ -2037,14 +2065,11 @@ class _ExcelTable extends StatelessWidget {
           child: SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: DataTable(
-              headingRowHeight: 36,
+              headingRowHeight: 34,
               border: TableBorder.all(color: borderColor, width: 0.7),
-              headingRowColor: WidgetStatePropertyAll(
-                Theme.of(context).colorScheme.surfaceContainerHighest,
-              ),
-              headingTextStyle: Theme.of(
-                context,
-              ).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.bold),
+              headingRowColor: WidgetStatePropertyAll(const Color(0xFF4B5563)),
+              headingTextStyle: Theme.of(context).textTheme.labelLarge
+                  ?.copyWith(fontWeight: FontWeight.bold, color: Colors.white),
               dataRowMinHeight: 30,
               dataRowMaxHeight: 34,
               columnSpacing: 22,

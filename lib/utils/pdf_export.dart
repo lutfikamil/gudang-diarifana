@@ -24,7 +24,6 @@ Future<void> exportPdf(List<Map<String, dynamic>> data) async {
     'Barang',
     'Konveksi / Penerima',
     'Jumlah',
-    'Satuan',
     'Warna',
     'Ukuran',
     'User',
@@ -38,7 +37,6 @@ Future<void> exportPdf(List<Map<String, dynamic>> data) async {
       item['namaBarang'],
       item['konveksi'] ?? '-',
       (item['jumlah'] ?? item['keluar'] ?? item['masuk'] ?? 0).toString(),
-      item['satuan'],
       item['warna'] ?? '-',
       item['ukuran'] ?? '-',
       item['user'],
@@ -84,10 +82,9 @@ Future<void> exportPdf(List<Map<String, dynamic>> data) async {
                 1: const pw.FlexColumnWidth(3),
                 2: const pw.FlexColumnWidth(2),
                 3: const pw.FlexColumnWidth(1.5),
-                4: const pw.FlexColumnWidth(1.5),
+                4: const pw.FlexColumnWidth(1.3),
                 5: const pw.FlexColumnWidth(1.3),
-                6: const pw.FlexColumnWidth(1.3),
-                7: const pw.FlexColumnWidth(1.5),
+                6: const pw.FlexColumnWidth(1.5),
               },
               children: [
                 // Header row

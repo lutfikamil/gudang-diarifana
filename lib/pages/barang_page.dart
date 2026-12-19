@@ -23,7 +23,6 @@ class _BarangPageState extends State<BarangPage> {
     required String nama,
     required String namaBarang,
     required int stok,
-    required String satuan,
     required String kategoriAwal,
     required String warna,
     required String ukuran,
@@ -32,7 +31,6 @@ class _BarangPageState extends State<BarangPage> {
     final namaController = TextEditingController(text: nama);
     final namaBarangController = TextEditingController(text: namaBarang);
     final stokController = TextEditingController(text: stok.toString());
-    final satuanController = TextEditingController(text: satuan);
     final warnaController = TextEditingController(text: warna);
     final ukuranController = TextEditingController(text: ukuran);
     final keteranganController = TextEditingController(text: keterangan);
@@ -100,17 +98,6 @@ class _BarangPageState extends State<BarangPage> {
                               return null;
                             },
                           ),
-                          TextFormField(
-                            controller: satuanController,
-                            decoration: const InputDecoration(
-                              labelText: 'Satuan',
-                            ),
-                            validator:
-                                (value) =>
-                                    value == null || value.trim().isEmpty
-                                        ? 'Satuan wajib diisi'
-                                        : null,
-                          ),
                           DropdownButtonFormField<String>(
                             initialValue: kategori,
                             items:
@@ -173,7 +160,6 @@ class _BarangPageState extends State<BarangPage> {
                                       stok: int.parse(
                                         stokController.text.trim(),
                                       ),
-                                      satuan: satuanController.text,
                                       kategori: kategori,
                                       warna: warnaController.text,
                                       ukuran: ukuranController.text,
@@ -218,7 +204,6 @@ class _BarangPageState extends State<BarangPage> {
       namaController.dispose();
       namaBarangController.dispose();
       stokController.dispose();
-      satuanController.dispose();
       warnaController.dispose();
       ukuranController.dispose();
       keteranganController.dispose();
@@ -366,7 +351,6 @@ class _BarangPageState extends State<BarangPage> {
     BuildContext context,
     String barangId,
     String namaBarang,
-    String satuan,
     int stokTersedia,
   ) async {
     final controller = TextEditingController();
@@ -381,8 +365,8 @@ class _BarangPageState extends State<BarangPage> {
                 autofocus: true,
                 keyboardType: TextInputType.number,
                 decoration: InputDecoration(
-                  labelText: 'Jumlah yang dikurangi ($satuan)',
-                  helperText: 'Stok tersedia: $stokTersedia $satuan',
+                  labelText: 'Jumlah yang dikurangi (pcs)',
+                  helperText: 'Stok tersedia: $stokTersedia pcs',
                 ),
               ),
               actions: [
@@ -492,20 +476,20 @@ class _BarangPageState extends State<BarangPage> {
                       3: FlexColumnWidth(1.2),
                       4: FlexColumnWidth(1.2),
                       5: FlexColumnWidth(1.2),
-                      6: FlexColumnWidth(1.2),
-                      7: FlexColumnWidth(2),
-                      8: FlexColumnWidth(1.3),
+                      6: FlexColumnWidth(2),
+                      7: FlexColumnWidth(1.3),
                     },
                     children: [
                       // HEADER
                       TableRow(
-                        decoration: BoxDecoration(color: Colors.blue.shade700),
+                        decoration: const BoxDecoration(
+                          color: Color(0xFF4B5563),
+                        ),
                         children: [
                           _buildHeaderCell('No'),
                           _buildHeaderCell('Nama Barang'),
                           _buildHeaderCell('Kategori'),
                           _buildHeaderCell('Jumlah'),
-                          _buildHeaderCell('Satuan'),
                           _buildHeaderCell('Warna'),
                           _buildHeaderCell('Ukuran'),
                           _buildHeaderCell('Keterangan'),
@@ -518,7 +502,6 @@ class _BarangPageState extends State<BarangPage> {
                         final doc = entry.value;
                         final data = doc.data() as Map<String, dynamic>;
                         final stok = (data['stok'] as num? ?? 0).toInt();
-                        final satuan = (data['satuan'] ?? 'pcs').toString();
                         final kategori = (data['kategori'] ?? '-').toString();
                         final warna = (data['warna'] ?? '-').toString();
                         final ukuran = (data['ukuran'] ?? '-').toString();
@@ -532,7 +515,7 @@ class _BarangPageState extends State<BarangPage> {
                           decoration: BoxDecoration(
                             color:
                                 isAlternate
-                                    ? Colors.grey.shade50
+                                    ? const Color(0xFFF3F4F6)
                                     : Colors.white,
                           ),
                           children: [
@@ -560,7 +543,6 @@ class _BarangPageState extends State<BarangPage> {
                               stok.toString(),
                               textAlign: TextAlign.center,
                             ),
-                            _buildDataCell(satuan, textAlign: TextAlign.center),
                             _buildDataCell(warna, textAlign: TextAlign.center),
                             _buildDataCell(ukuran, textAlign: TextAlign.center),
                             GestureDetector(
@@ -594,7 +576,6 @@ class _BarangPageState extends State<BarangPage> {
                                                     ? ''
                                                     : namaBarang,
                                             stok: stok,
-                                            satuan: satuan,
                                             kategoriAwal: kategori,
                                             warna: warna == '-' ? '' : warna,
                                             ukuran: ukuran == '-' ? '' : ukuran,
@@ -611,7 +592,6 @@ class _BarangPageState extends State<BarangPage> {
                                             context,
                                             doc.id,
                                             namaBarang,
-                                            satuan,
                                             stok,
                                           ),
                                     ),
@@ -639,16 +619,21 @@ class _BarangPageState extends State<BarangPage> {
   // ================= HELPER WIDGETS =================
 
   Widget _buildHeaderCell(String text) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
-      child: Text(
-        text,
-        style: const TextStyle(
-          color: Colors.white,
-          fontWeight: FontWeight.bold,
-          fontSize: 13,
+    return SizedBox(
+      height: 34,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8),
+        child: Center(
+          child: Text(
+            text,
+            style: const TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.bold,
+              fontSize: 13,
+            ),
+            textAlign: TextAlign.center,
+          ),
         ),
-        textAlign: TextAlign.center,
       ),
     );
   }
@@ -658,19 +643,25 @@ class _BarangPageState extends State<BarangPage> {
     TextAlign textAlign = TextAlign.left,
     bool isClickable = false,
   }) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
-      child: Text(
-        text,
-        style: TextStyle(
-          fontSize: 12,
-          color: isClickable ? Colors.blue : Colors.black,
-          decoration:
-              isClickable ? TextDecoration.underline : TextDecoration.none,
+    return SizedBox(
+      height: 32,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8),
+        child: Align(
+          alignment: Alignment.centerLeft,
+          child: Text(
+            text,
+            style: TextStyle(
+              fontSize: 12,
+              color: isClickable ? Colors.blue : Colors.black,
+              decoration:
+                  isClickable ? TextDecoration.underline : TextDecoration.none,
+            ),
+            textAlign: textAlign,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+          ),
         ),
-        textAlign: textAlign,
-        maxLines: 2,
-        overflow: TextOverflow.ellipsis,
       ),
     );
   }
@@ -718,7 +709,7 @@ class _BarangPageState extends State<BarangPage> {
               title: const Text('Konfirmasi Import'),
               content: const Text(
                 'File Excel akan diproses. Barang yang ada akan diupdate, barang baru akan ditambahkan.\n\n'
-                'Format Excel: Nama Barang | Stok | Satuan | Kategori',
+                'Format Excel: Nama Barang | Stok | Kategori',
               ),
               actions: [
                 TextButton(

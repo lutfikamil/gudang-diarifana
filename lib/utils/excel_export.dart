@@ -16,26 +16,50 @@ Future<void> exportExcel(List<Map<String, dynamic>> data) async {
       TextCellValue('Barang'),
       TextCellValue('Konveksi / Penerima'),
       TextCellValue('Jumlah'),
-      TextCellValue('Satuan'),
       TextCellValue('Warna'),
       TextCellValue('Ukuran'),
       TextCellValue('User'),
     ]);
+    final headerStyle = CellStyle(
+      bold: true,
+      fontColorHex: ExcelColor.white,
+      backgroundColorHex: ExcelColor.fromHexString('FF4B5563'),
+    );
+    final zebraStyle = CellStyle(
+      backgroundColorHex: ExcelColor.fromHexString('FFF3F4F6'),
+    );
+    for (var column = 0; column < 7; column++) {
+      sheet
+          .cell(CellIndex.indexByColumnRow(columnIndex: column, rowIndex: 0))
+          .cellStyle = headerStyle;
+    }
 
     final df = DateFormat('dd-MM-yyyy HH:mm');
 
     // Data
-    for (var item in data) {
+    for (var dataIndex = 0; dataIndex < data.length; dataIndex++) {
+      final item = data[dataIndex];
       sheet.appendRow([
         TextCellValue(df.format(item['waktu'] as DateTime)),
         TextCellValue(item['namaBarang'] ?? '-'),
         TextCellValue(item['konveksi'] ?? '-'),
         IntCellValue(item['jumlah'] ?? item['keluar'] ?? item['masuk'] ?? 0),
-        TextCellValue(item['satuan'] ?? '-'),
         TextCellValue(item['warna'] ?? '-'),
         TextCellValue(item['ukuran'] ?? '-'),
         TextCellValue(item['user'] ?? '-'),
       ]);
+      if (dataIndex.isEven) {
+        for (var column = 0; column < 7; column++) {
+          sheet
+              .cell(
+                CellIndex.indexByColumnRow(
+                  columnIndex: column,
+                  rowIndex: dataIndex + 1,
+                ),
+              )
+              .cellStyle = zebraStyle;
+        }
+      }
     }
 
     final fileName =

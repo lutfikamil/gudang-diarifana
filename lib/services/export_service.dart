@@ -22,8 +22,7 @@ class ExportService {
     Sheet sheetObject = excel['Sheet1'];
     sheetObject.setColumnWidth(0, 25);
     sheetObject.setColumnWidth(1, 10);
-    sheetObject.setColumnWidth(2, 12);
-    sheetObject.setColumnWidth(3, 15);
+    sheetObject.setColumnWidth(2, 15);
 
     // Tambah header
     sheetObject
@@ -34,10 +33,21 @@ class ExportService {
         .value = TextCellValue('Stok');
     sheetObject
         .cell(CellIndex.indexByColumnRow(columnIndex: 2, rowIndex: 0))
-        .value = TextCellValue('Satuan');
-    sheetObject
-        .cell(CellIndex.indexByColumnRow(columnIndex: 3, rowIndex: 0))
         .value = TextCellValue('Kategori');
+
+    final headerStyle = CellStyle(
+      bold: true,
+      fontColorHex: ExcelColor.white,
+      backgroundColorHex: ExcelColor.fromHexString('FF4B5563'),
+    );
+    final zebraStyle = CellStyle(
+      backgroundColorHex: ExcelColor.fromHexString('FFF3F4F6'),
+    );
+    for (var column = 0; column < 3; column++) {
+      sheetObject
+          .cell(CellIndex.indexByColumnRow(columnIndex: column, rowIndex: 0))
+          .cellStyle = headerStyle;
+    }
 
     // Tambah data
     int rowIndex = 1;
@@ -50,10 +60,19 @@ class ExportService {
           .value = IntCellValue(doc['stok'] ?? 0);
       sheetObject
           .cell(CellIndex.indexByColumnRow(columnIndex: 2, rowIndex: rowIndex))
-          .value = TextCellValue(doc['satuan'] ?? '-');
-      sheetObject
-          .cell(CellIndex.indexByColumnRow(columnIndex: 3, rowIndex: rowIndex))
           .value = TextCellValue(doc['kategori'] ?? '-');
+      if ((rowIndex - 1).isEven) {
+        for (var column = 0; column < 3; column++) {
+          sheetObject
+              .cell(
+                CellIndex.indexByColumnRow(
+                  columnIndex: column,
+                  rowIndex: rowIndex,
+                ),
+              )
+              .cellStyle = zebraStyle;
+        }
+      }
       rowIndex++;
     }
 
